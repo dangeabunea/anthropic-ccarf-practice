@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Works on my machine · Investigation study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#322633;background:#f8f3f4;font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:clamp(16px,5vw,56px)}
+header{border-top:4px solid #e7713f;padding-top:20px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;letter-spacing:-.04em;margin:12px 0}
+small{font:600 14px Consolas,monospace;color:#78465d}
+blockquote{display:flex;align-items:center;gap:14px;margin:22px 0;color:#554151}
+img{width:60px;height:60px;image-rendering:pixelated}
+nav,.actions{display:flex;flex-wrap:wrap;gap:8px}
+section{background:#392f40;color:#f7edf5;border-radius:16px;margin:14px 0;padding:clamp(16px,4vw,30px);box-shadow:0 8px 24px #32263312}
+h2{font:600 17px Consolas,monospace;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid #66546d;color:#cdbbd0}
+code,pre{font:16px/1.65 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+code{color:#fca16d}pre{margin:8px 0 24px}
+button{cursor:pointer;border:1px solid #bfaabb;border-radius:10px;background:#fffcfb;color:#322633;padding:9px 15px;font:600 15px/1.5 "Segoe UI",system-ui,sans-serif}
+button[aria-pressed=true],.primary{background:#78465d;color:white;border-color:#78465d}
+button:focus-visible,h2:focus-visible{outline:3px solid #e7713f;outline-offset:3px}
+.actions button{background:#4b4052;color:#f7edf5;border-color:#957f9b}
+[hidden]{display:none!important}
+#stage{color:#553448;border:0;padding:0;margin:20px 0 6px}
+#task:empty{display:none}
+#step-nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button:disabled{opacity:.48;cursor:default}
+.review{overflow:hidden;background:#fffcfb;border:1px solid #cfbdc9;border-radius:12px;margin:16px 0;color:#322633}
+.review-file{background:#f3edf1;padding:10px 18px;border-bottom:1px solid #ddcfd8;font:15px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+.review-diff{margin:0;padding:10px 18px;background:#e7f3e9;color:#244b35;font-size:14px;border-bottom:1px solid #cbdccc}
+.review-comment{display:flex;align-items:flex-start;gap:12px;padding:20px}
+.review-comment img{width:48px;height:48px;border-radius:50%;background:#efe0eb}
+.review-comment strong{margin-right:6px}
+.review-comment span{color:#655462}
+.review-comment p{margin:7px 0 0;white-space:pre-line}
+section.pass{background:#e5f3e9;color:#204c34;border:1px solid #8ab49a}
+section.pass h2{color:#205e3a;border-color:#9cc4a8}
+section.incorrect{background:#fff0ea;color:#622e22;border:1px solid #dea794}
+section.incorrect code{color:#763e30}
+section.incorrect h2{color:#883e29;border-color:#dea794}
+</style>
+<main>
+<header><small>Challenges / Objective 3.1</small><h1>Works on my machine</h1></header>
+<blockquote><img src="../../site/assets/characters/leo-base.png" alt=""><div><strong>Leo</strong><br><span id="briefing"></span></div></blockquote>
+<h2 id="stage" tabindex="-1"></h2><p id="task"></p>
+<nav aria-label="Investigation environment"></nav>
+<section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><code id="command"></code><pre id="output"></pre><div class="actions"></div></section>
+<article class="review" aria-label="Pull request review comment" hidden>
+<div class="review-file"></div><pre class="review-diff"></pre>
+<div class="review-comment"><img alt=""><div><strong></strong><span>commented</span><p></p></div></div>
+</article>
+<div id="step-nav" role="navigation" aria-label="Scenario steps">
+<button type="button" id="prev">← Previous step</button>
+<button type="button" class="primary" id="next">Next step →</button>
+<button type="button" id="replay" hidden>Replay challenge</button>
+</div>
+</main>
+<script type="application/json" id="fixture">
+{
+  "scenarioId": "works-on-my-machine",
+  "root": "cart-api",
+  "files": [
+    {
+      "path": "logs/ci.log",
+      "text": "$ npm test\n> vitest run\n\n✓ tests/total.test.ts (1 test)\n…\nTests  84 passed (84)\nExit code 0",
+      "optionId": "ci-log"
+    },
+    {
+      "path": "README.md",
+      "text": "# Cart API\nTypeScript service for storefront carts.\n\n## Local development\nInstall dependencies with npm ci. Run the suite with npm test."
+    },
+    {
+      "path": "src/total.ts",
+      "text": "export function total(prices: number[]) {\n  return prices.reduce((sum, price) => sum + price, 0);\n}"
+    },
+    {
+      "path": "tests/total.test.ts",
+      "text": "import { expect, test } from \"vitest\";\nimport { total } from \"../src/total\";\n\ntest(\"adds item prices\", () => {\n  expect(total([125, 250])).toBe(375);\n});"
+    },
+    {
+      "path": "CLAUDE.md",
+      "text": "# cart-api\n\n## Development\n- Use named exports for TypeScript modules.\n- Use npm test -- <filename> to run one test file while iterating.\n- Run npm test before opening a pull request."
+    }
+  ],
+  "sessions": [
+    {
+      "characterId": "leo",
+      "memoryPath": "~/.claude/CLAUDE.md",
+      "excerpt": "# Working preferences\nInclude the verification commands you ran in your handoff."
+    },
+    {
+      "characterId": "mara",
+      "memoryPath": "~/.claude/CLAUDE.md",
+      "excerpt": "# Working preferences\nPlace each unit test beside its module and name it <module>.test.ts.\nKeep review summaries to one short paragraph."
+    }
+  ],
+  "projectInstructions": "CLAUDE.md",
+  "briefing": "Could you look at the test in my cart-api branch? Mara and I started Claude Code at the root of separate checkouts of the same commit. We both asked it to add a unit test for total(). Mine landed in tests/total.test.ts. Hers landed next to src/total.ts. Both pass. The reviewer asked me to move mine. What will help the next contributor get the layout right?",
+  "start": "investigate",
+  "steps": [
+    {
+      "id": "investigate",
+      "type": "evidence",
+      "title": "Inspect Leo’s change",
+      "prompt": "Find the new test and follow its import to the module it exercises. The CI log shows what the runner discovered.",
+      "sessions": false,
+      "next": "compare-sessions"
+    },
+    {
+      "id": "compare-sessions",
+      "type": "evidence",
+      "title": "Trace the layout convention",
+      "prompt": "Inspect the instructions in each session. Both developers started in cart-api/. What guidance did they share, and what did only one of them see?",
+      "sessions": true,
+      "next": "review"
+    },
+    {
+      "id": "review",
+      "type": "dialogue",
+      "title": "Ask about the review",
+      "speaker": "Mara",
+      "text": "Could you move this test beside src/total.ts? We keep unit tests next to their modules so they move together during refactors. CI picks up either layout.\n\nAnd feel free to keep the verification notes in your PR. The one-paragraph summary is just my preference.",
+      "next": "apply-fix",
+      "reviewFile": "tests/total.test.ts",
+      "portrait": "mara-base.png"
+    },
+    {
+      "id": "apply-fix",
+      "type": "decision",
+      "title": "Choose a fix",
+      "prompt": "Leo can move this test in his PR. What should the team also change so fresh cart-api sessions receive the layout convention and developers keep their own review preferences?",
+      "hint": "Which instruction would also matter to someone cloning cart-api for the first time? Which file would arrive in their checkout?",
+      "options": [
+        {
+          "id": "personal-copy",
+          "label": "Add the unit-test placement convention to Leo’s personal CLAUDE.md.",
+          "correct": false,
+          "consequence": "Leo’s next session sees the convention. When a new contributor clones cart-api, Leo’s home-directory file stays on his machine."
+        },
+        {
+          "id": "project-instructions",
+          "label": "Add the unit-test placement and naming convention to the tracked project CLAUDE.md.",
+          "correct": true,
+          "consequence": "A new contributor starts Claude Code in cart-api/. The project instructions now include where unit tests belong, what to name them and how to run them.",
+          "next": "resolved"
+        },
+        {
+          "id": "copy-all",
+          "label": "Append Mara’s personal instructions to the tracked project CLAUDE.md.",
+          "correct": false,
+          "consequence": "Everyone receives the layout convention. Everyone also receives the one-paragraph review preference that Mara chose for herself."
+        }
+      ]
+    },
+    {
+      "id": "resolved",
+      "type": "resolution",
+      "title": "Challenge resolved",
+      "debrief": "Vitest found Leo’s test in tests/. Its passing result established that the assertion worked. The project file documented how to run tests, while only Mara’s personal file described where to put them. Sharing that one convention gives a fresh clone the same guidance. Review and CI still serve their own roles."
+    }
+  ]
+}
+</script>
+<script>
+const workspace = JSON.parse(document.querySelector('#fixture').textContent);
+document.querySelector('#briefing').textContent = workspace.briefing;
+let step;
+const mistakes = new Map();
+const nav = document.querySelector('nav');
+const actions = document.querySelector('.actions');
+const heading = document.querySelector('#heading');
+const next = document.querySelector('#next');
+const previous = document.querySelector('#prev');
+const replay = document.querySelector('#replay');
+const playable = workspace.steps.filter(item => item.type !== 'resolution');
+let solved;
+let directory = '';
+let environment = 'checkout';
+function button(parent, label, action) {
+  const control = document.createElement('button');
+  control.textContent = label;
+  control.onclick = action;
+  parent.append(control);
+  return control;
+}
+function display(title, command, output) {
+  document.querySelector('section').classList.remove('pass', 'incorrect');
+  heading.textContent = title;
+  document.querySelector('#command').textContent = command;
+  document.querySelector('#output').textContent = output;
+  actions.replaceChildren();
+  for (const control of nav.children) control.setAttribute('aria-pressed', String(control.value === environment));
+  heading.focus();
+}
+function children(path) {
+  const entries = new Set();
+  for (const file of workspace.files) {
+    if (!file.path.startsWith(path)) continue;
+    const relative = file.path.slice(path.length);
+    const slash = relative.indexOf('/');
+    entries.add(slash < 0 ? relative : relative.slice(0, slash + 1));
+  }
+  return [...entries].sort((a, b) => Number(b.endsWith('/')) - Number(a.endsWith('/')) || a.localeCompare(b));
+}
+function tree(path = '', indent = '') {
+  const entries = children(path);
+  const lines = [];
+  entries.forEach((entry, index) => {
+    const last = index === entries.length - 1;
+    lines.push(indent + (last ? '└── ' : '├── ') + entry);
+    if (entry.endsWith('/')) lines.push(...tree(path + entry, indent + (last ? '    ' : '│   ')));
+  });
+  return lines;
+}
+function list(change = '') {
+  environment = 'checkout';
+  const entries = children(directory);
+  const command = directory ? '$ ls' : '$ tree -a --noreport .';
+  const output = directory ? entries : ['.', ...tree()];
+  display('Shell · ' + workspace.root + '/' + directory, change + command, output.join('\n'));
+  for (const entry of entries) {
+    button(actions, 'Open ' + entry, () => {
+      if (entry.endsWith('/')) {
+        directory += entry;
+        list('$ cd ' + entry + '\n');
+      } else {
+        const file = workspace.files.find(item => item.path === directory + entry);
+        display(heading.textContent, '$ cat ' + entry, file.text);
+        button(actions, '← Back', () => list());
+      }
+    });
+  }
+  const back = button(actions, '← Back', () => {
+    directory = directory.replace(/[^/]+\/$/, '');
+    list('$ cd ..\n');
+  });
+  back.disabled = !directory;
+}
+function nameOf(session) {
+  return session.characterId[0].toUpperCase() + session.characterId.slice(1);
+}
+function inspect(session) {
+  environment = session.characterId;
+  const name = nameOf(session);
+  const title = name + ' · Claude Code · simulated excerpt';
+  const project = workspace.files.find(file => file.path === workspace.projectInstructions);
+  const projectPath = './' + project.path;
+  display(title, '❯ /context', 'Context usage\nMemory files   2 files');
+  function expand() {
+    display(title, '❯ /context all', 'Memory files\n  ' + projectPath + '\n  ' + session.memoryPath);
+    for (const path of [projectPath, session.memoryPath]) {
+      button(actions, 'Read ' + path, () => {
+        const shared = path === projectPath;
+        display(name + ' · Shell · ' + workspace.root + '/', '$ cat ' + path, shared ? project.text : session.excerpt);
+        button(actions, 'Back to memory files', expand);
+      });
+    }
+  }
+  button(actions, 'Expand memory files', expand);
+}
+function moveStep(direction) {
+  const steps = solved ? [...playable, workspace.steps.find(item => item.id === solved.next)] : playable;
+  const index = (steps.indexOf(step) + direction + steps.length) % steps.length;
+  enter(steps[index].id);
+}
+previous.onclick = () => moveStep(-1);
+next.onclick = () => moveStep(1);
+replay.onclick = () => location.reload();
+function choices() {
+  display(step.title, '', step.prompt);
+  for (const option of step.options) button(actions, option.label, () => {
+    if (option.correct) {
+      solved = option;
+      enter(option.next);
+      return;
+    }
+    mistakes.set(option.id, option.consequence);
+    display('Incorrect', 'Outcome of your choice', option.consequence);
+    document.querySelector('section').classList.add('incorrect');
+    button(actions, 'Try again', choices);
+    const hint = button(actions, 'Show a hint', () => {
+      document.querySelector('#output').textContent += '\n\n' + step.hint;
+      hint.hidden = true;
+      heading.focus();
+    });
+  });
+}
+function enter(id) {
+  step = workspace.steps.find(item => item.id === id);
+  const index = workspace.steps.indexOf(step);
+  const stage = document.querySelector('#stage');
+  stage.textContent = step.type === 'resolution' ? 'Debrief' : 'Step ' + (index + 1) + ' of ' + playable.length + ' · ' + step.title;
+  document.querySelector('#task').textContent = step.type === 'evidence' ? step.prompt : '';
+  nav.replaceChildren();
+  nav.hidden = step.type !== 'evidence';
+  document.querySelector('section').hidden = step.type === 'dialogue';
+  const review = document.querySelector('.review');
+  review.hidden = step.type !== 'dialogue';
+  if (step.type === 'evidence') {
+    directory = '';
+    button(nav, workspace.root + '/', () => { directory = ''; list(); }).value = 'checkout';
+    if (step.sessions) {
+      for (const session of workspace.sessions) button(nav, nameOf(session) + '’s session', () => inspect(session)).value = session.characterId;
+    }
+    list();
+  } else if (step.type === 'dialogue') {
+    const file = workspace.files.find(item => item.path === step.reviewFile);
+    review.querySelector('.review-file').textContent = file.path;
+    review.querySelector('.review-diff').textContent = file.text.split('\n').slice(0, 2).map(line => '+ ' + line).join('\n');
+    review.querySelector('img').src = '../../site/assets/characters/' + step.portrait;
+    review.querySelector('strong').textContent = step.speaker;
+    review.querySelector('p').textContent = step.text;
+  } else if (step.type === 'decision') {
+    if (solved) display(step.title, 'Selected answer', solved.label);
+    else choices();
+  } else {
+    const paragraphs = [solved.consequence, step.debrief, ...mistakes.values()];
+    display('Pass · ' + step.title, '', paragraphs.join('\n\n'));
+    document.querySelector('section').classList.add('pass');
+  }
+  replay.hidden = step.type !== 'resolution';
+  stage.focus();
+}
+enter(workspace.start);
+</script>
+</html>

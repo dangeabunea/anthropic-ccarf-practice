@@ -1,0 +1,104 @@
+{
+  "scenarioId": "works-on-my-machine",
+  "root": "cart-api",
+  "files": [
+    {
+      "path": "logs/ci.log",
+      "text": "$ npm test\n> vitest run\n\n✓ tests/total.test.ts (1 test)\n…\nTests  84 passed (84)\nExit code 0",
+      "optionId": "ci-log"
+    },
+    {
+      "path": "README.md",
+      "text": "# Cart API\nTypeScript service for storefront carts.\n\n## Local development\nInstall dependencies with npm ci. Run the suite with npm test."
+    },
+    {
+      "path": "src/total.ts",
+      "text": "export function total(prices: number[]) {\n  return prices.reduce((sum, price) => sum + price, 0);\n}"
+    },
+    {
+      "path": "tests/total.test.ts",
+      "text": "import { expect, test } from \"vitest\";\nimport { total } from \"../src/total\";\n\ntest(\"adds item prices\", () => {\n  expect(total([125, 250])).toBe(375);\n});"
+    },
+    {
+      "path": "CLAUDE.md",
+      "text": "# cart-api\n\n## Development\n- Use named exports for TypeScript modules.\n- Use npm test -- <filename> to run one test file while iterating.\n- Run npm test before opening a pull request."
+    }
+  ],
+  "sessions": [
+    {
+      "characterId": "leo",
+      "memoryPath": "~/.claude/CLAUDE.md",
+      "excerpt": "# Working preferences\nInclude the verification commands you ran in your handoff."
+    },
+    {
+      "characterId": "mara",
+      "memoryPath": "~/.claude/CLAUDE.md",
+      "excerpt": "# Working preferences\nPlace each unit test beside its module and name it <module>.test.ts.\nKeep review summaries to one short paragraph."
+    }
+  ],
+  "projectInstructions": "CLAUDE.md",
+  "briefing": "Could you look at the test in my cart-api branch? Mara and I started Claude Code at the root of separate checkouts of the same commit. We both asked it to add a unit test for total(). Mine landed in tests/total.test.ts. Hers landed next to src/total.ts. Both pass. The reviewer asked me to move mine. What will help the next contributor get the layout right?",
+  "start": "investigate",
+  "steps": [
+    {
+      "id": "investigate",
+      "type": "evidence",
+      "title": "Inspect Leo’s change",
+      "prompt": "Find the new test and follow its import to the module it exercises. The CI log shows what the runner discovered.",
+      "sessions": false,
+      "next": "compare-sessions"
+    },
+    {
+      "id": "compare-sessions",
+      "type": "evidence",
+      "title": "Trace the layout convention",
+      "prompt": "Inspect the instructions in each session. Both developers started in cart-api/. What guidance did they share, and what did only one of them see?",
+      "sessions": true,
+      "next": "review"
+    },
+    {
+      "id": "review",
+      "type": "dialogue",
+      "title": "Ask about the review",
+      "speaker": "Mara",
+      "text": "Could you move this test beside src/total.ts? We keep unit tests next to their modules so they move together during refactors. CI picks up either layout.\n\nAnd feel free to keep the verification notes in your PR. The one-paragraph summary is just my preference.",
+      "next": "apply-fix",
+      "reviewFile": "tests/total.test.ts",
+      "portrait": "mara-base.png"
+    },
+    {
+      "id": "apply-fix",
+      "type": "decision",
+      "title": "Choose a fix",
+      "prompt": "Leo can move this test in his PR. What should the team also change so fresh cart-api sessions receive the layout convention and developers keep their own review preferences?",
+      "hint": "Which instruction would also matter to someone cloning cart-api for the first time? Which file would arrive in their checkout?",
+      "options": [
+        {
+          "id": "personal-copy",
+          "label": "Add the unit-test placement convention to Leo’s personal CLAUDE.md.",
+          "correct": false,
+          "consequence": "Leo’s next session sees the convention. When a new contributor clones cart-api, Leo’s home-directory file stays on his machine."
+        },
+        {
+          "id": "project-instructions",
+          "label": "Add the unit-test placement and naming convention to the tracked project CLAUDE.md.",
+          "correct": true,
+          "consequence": "A new contributor starts Claude Code in cart-api/. The project instructions now include where unit tests belong, what to name them and how to run them.",
+          "next": "resolved"
+        },
+        {
+          "id": "copy-all",
+          "label": "Append Mara’s personal instructions to the tracked project CLAUDE.md.",
+          "correct": false,
+          "consequence": "Everyone receives the layout convention. Everyone also receives the one-paragraph review preference that Mara chose for herself."
+        }
+      ]
+    },
+    {
+      "id": "resolved",
+      "type": "resolution",
+      "title": "Challenge resolved",
+      "debrief": "Vitest found Leo’s test in tests/. Its passing result established that the assertion worked. The project file documented how to run tests, while only Mara’s personal file described where to put them. Sharing that one convention gives a fresh clone the same guidance. Review and CI still serve their own roles."
+    }
+  ]
+}
