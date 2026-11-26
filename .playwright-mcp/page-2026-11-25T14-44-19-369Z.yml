@@ -1,0 +1,118 @@
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - link [ref=e5] [cursor=pointer]:
+        - /url: "#home"
+        - img "Claude Exam Practice" [ref=e6]
+      - navigation "Breadcrumb" [ref=e7]:
+        - generic [ref=e8]: Home
+      - link "About the practice" [ref=e9] [cursor=pointer]:
+        - /url: "#about"
+  - main [ref=e10]:
+    - generic [ref=e11]:
+      - generic [ref=e12]:
+        - generic [ref=e13]:
+          - paragraph [ref=e14]: Unofficial CCAR-F practice · Not affiliated with Anthropic
+          - heading "Practice the decisions the CCAR-F exam actually tests." [level=1] [ref=e15]
+          - paragraph [ref=e16]: Scenario-based questions with no giveaway answers, plus hands-on challenges where you investigate a broken Claude Code setup and choose the fix.
+          - generic [ref=e17]:
+            - link "Play a challenge →" [ref=e18] [cursor=pointer]:
+              - /url: "#challenges"
+            - link "Try practice questions →" [ref=e19] [cursor=pointer]:
+              - /url: "#practice"
+          - paragraph [ref=e20]: Free · No account · Runs in your browser · Reasoning after every answer
+        - complementary [ref=e21]:
+          - heading "Choose a domain to practice" [level=2] [ref=e22]
+          - paragraph [ref=e23]: 10 questions per domain · Challenges in Domain 3, more coming
+          - list [ref=e24]:
+            - listitem [ref=e25]:
+              - link "Domain 1 Agentic Architecture & Orchestration" [ref=e26] [cursor=pointer]:
+                - /url: "#domain/1"
+                - generic [ref=e27]:
+                  - generic [ref=e28]: Domain 1
+                  - text: Agentic Architecture & Orchestration
+                - generic [aria-hidden] [ref=e29]: →
+            - listitem [ref=e30]:
+              - link "Domain 2 Tool Design & MCP Integration" [ref=e31] [cursor=pointer]:
+                - /url: "#domain/2"
+                - generic [ref=e32]:
+                  - generic [ref=e33]: Domain 2
+                  - text: Tool Design & MCP Integration
+                - generic [aria-hidden] [ref=e34]: →
+            - listitem [ref=e35]:
+              - link "Domain 3 Claude Code Configuration & Workflows" [ref=e36] [cursor=pointer]:
+                - /url: "#domain/3"
+                - generic [ref=e37]:
+                  - generic [ref=e38]: Domain 3
+                  - text: Claude Code Configuration & Workflows
+                - generic [aria-hidden] [ref=e39]: →
+            - listitem [ref=e40]:
+              - link "Domain 4 Prompt Engineering & Structured Output" [ref=e41] [cursor=pointer]:
+                - /url: "#domain/4"
+                - generic [ref=e42]:
+                  - generic [ref=e43]: Domain 4
+                  - text: Prompt Engineering & Structured Output
+                - generic [aria-hidden] [ref=e44]: →
+            - listitem [ref=e45]:
+              - link "Domain 5 Context Management & Reliability" [ref=e46] [cursor=pointer]:
+                - /url: "#domain/5"
+                - generic [ref=e47]:
+                  - generic [ref=e48]: Domain 5
+                  - text: Context Management & Reliability
+                - generic [aria-hidden] [ref=e49]: →
+          - generic [ref=e50]:
+            - link "Explore challenges →" [ref=e51] [cursor=pointer]:
+              - /url: "#challenges"
+            - link "Exam overview" [ref=e52] [cursor=pointer]:
+              - /url: "#exam"
+      - region "Why practice here" [ref=e53]:
+        - heading "Why practice here" [level=2] [ref=e54]
+        - generic [ref=e55]:
+          - article [ref=e56]:
+            - heading "No giveaway answers" [level=3] [ref=e57]
+            - paragraph [ref=e58]: Every option is plausible and built around a realistic team situation. You can’t score by picking the longest answer or spotting the odd one out, only by understanding how Claude Code behaves.
+            - paragraph [ref=e59]:
+              - strong [ref=e60]: "You get:"
+              - text: confidence that a correct answer means you really know it, and the habit of weighing trade-offs that the exam rewards.
+          - article [ref=e61]:
+            - heading "Real situations, not trivia" [level=3] [ref=e62]
+            - paragraph [ref=e63]: In each challenge, a teammate’s message lands in your inbox. You choose where to look for evidence, such as a terminal session or a CI log, decide on a fix, and see how it plays out.
+            - paragraph [ref=e64]:
+              - strong [ref=e65]: "You get:"
+              - text: hands-on practice applying concepts the way you would at work, so they are easier to recall under exam pressure.
+          - article [ref=e66]:
+            - heading "Learn from every answer" [level=3] [ref=e67]
+            - paragraph [ref=e68]: After every question, you see why your choice works or falls short, which answer is correct, and a source to read further. At the end, your score is broken down by exam objective.
+            - paragraph [ref=e69]:
+              - strong [ref=e70]: "You get:"
+              - text: a clear picture of which topics you have covered and which to review next.
+      - heading "Try one now" [level=2] [ref=e71]
+      - region "Try a practice question or a team challenge" [ref=e72]:
+        - article [ref=e73]:
+          - paragraph [ref=e74]: Inside a practice question · Domain 3
+          - heading [level=2] [ref=e75]:
+            - text: Three packages. One 900-line
+            - code [ref=e76]: CLAUDE.md
+            - text: .
+          - paragraph [ref=e77]: Claude applies web accessibility rules to batch jobs. Maintainers keep overwriting each other’s edits. Decide which instructions belong together and where each should apply.
+          - paragraph [ref=e78]: See the reasoning after each answer and your score by objective at the end.
+          - link "Start Domain 3 practice →" [ref=e79] [cursor=pointer]:
+            - /url: "#practice"
+        - article [ref=e80]:
+          - heading "Team challenges" [level=2] [ref=e81]
+          - link "From Leo Works on my machine" [ref=e82] [cursor=pointer]:
+            - /url: "#challenges/works-on-my-machine"
+            - generic [ref=e83]:
+              - generic [ref=e84]: From Leo
+              - strong [ref=e85]: Works on my machine
+            - generic [aria-hidden] [ref=e86]: →
+          - link "From Elena Buried in the build log" [ref=e87] [cursor=pointer]:
+            - /url: "#challenges/buried-in-the-build-log"
+            - generic [ref=e88]:
+              - generic [ref=e89]: From Elena
+              - strong [ref=e90]: Buried in the build log
+            - generic [aria-hidden] [ref=e91]: →
+  - contentinfo [ref=e92]:
+    - generic [ref=e93]: Independent exam practice by Dan Geabunea. All questions are original practice material written independently from the public exam guide; they are not real exam questions. This site is not affiliated with or endorsed by Anthropic.

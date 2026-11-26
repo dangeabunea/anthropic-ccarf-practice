@@ -1,0 +1,7 @@
+# Multi-domain practice plan
+
+Implement [multi-domain practice](../specs/multi-domain-practice.md) by publishing the additional bank as domain-indexed sets alongside the existing Domain 3 manifest output. Verify counts, objective isolation, references, and stable IDs with the publication tests.
+
+Import the 60-question revision into the same publication inputs. Match existing questions by domain and stem to retain their IDs, assign unused IDs to the additions, and extend the Domain 3 manifest. Keep the earlier Domain 3 authoring questions in source. Derive the home page total from the published catalog.
+
+Connect practice launch links, rendering, and answer handling to the selected domain. Verify links in navigation tests and exercise domain switching, feedback, results, and the Domain 3 inbox in the desktop browser. Run the site tests and static build.

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .glass { animation: warm-up 6s ease-in-out infinite }
+      .filament { animation: kindle 6s ease-in-out infinite }
+      .rays { animation: shine 6s ease-out infinite }
+      @keyframes kindle {
+        0%, 12%, 100% { stroke: #856876 }
+        30%, 78% { stroke: #a84926 }
+      }
+      @keyframes warm-up {
+        0%, 18%, 100% { fill: #e3d9d7 }
+        40%, 76% { fill: #ffce78 }
+      }
+      @keyframes shine {
+        0%, 32%, 100% { opacity: 0 }
+        44%, 76% { opacity: 1 }
+      }
+    }
+  </style>
+  <g class="rays" fill="none" stroke="#b76538" stroke-width="2.5" stroke-linecap="square">
+    <path d="M32 2v4M11 9l4 4M5 26h5M10 42l4-3M53 9l-4 4M59 26h-5M54 42l-4-3"/>
+  </g>
+  <path class="glass" fill="#ffce78" stroke="#473246" stroke-width="2"
+    d="M26 11h12v2h5v3h3v4h2v12h-2v4h-3v3h-3v4h-2v4H26v-4h-2v-4h-3v-3h-3v-4h-2V20h2v-4h3v-3h5z"/>
+  <path fill="#fff3cf" d="M26 15h7v2h-7v2h-4v6h-2v-7h3v-2h3z"/>
+  <path class="filament" fill="none" stroke="#a84926" stroke-width="2" d="M29 45v-8l-5-9h4l4 4 4-4h4l-5 9v8"/>
+  <path fill="#aa91a2" stroke="#473246" stroke-width="2" d="M25 45h14v9h-3v4h-8v-4h-3z"/>
+  <path fill="#f3ddd0" d="M27 47h10v2H27z"/>
+  <path fill="#70566c" d="M26 51h12v2H26zM29 55h6v2h-6z"/>
+</svg>

@@ -1,0 +1,70 @@
+{
+  "status": "Base portraits approved by the user on 2026-11-24. Expression variants are recommendations only and have not been generated. Assets are saved for future integration; current gameplay does not reference them.",
+  "generationMode": "Built-in image_gen",
+  "visualDirection": "Fine pixel art with a retro/modern game feel, confirmed by the user on 2026-11-24. Use approved portraits as character identity references and the Rose Studio guide for the surrounding interface.",
+  "sharedPrompt": "Individual head-and-shoulders dialogue portrait for a retro engineering exam-preparation game. Polished 1990s point-and-click adventure pixel art, crisp visible pixels, restrained shading, warm directional light, realistic adult proportions, three-quarter view toward viewer. Transparent background. No text, logos, borders, scenery or additional characters. Match the approved base portrait; use it as the identity reference for future expression edits.",
+  "characters": [
+    {
+      "id": "leo",
+      "name": "Leo",
+      "intro": "Leo tries Claude Code on everyday coding tasks. He’s quick to experiment and still figuring out when to trust the result.",
+      "role": "Software engineer",
+      "portrait": "leo-base.png",
+      "traits": [
+        "Curious and quick to try new workflows",
+        "Learning how to use AI in day-to-day software development",
+        "Can take a passing test as a sign that Claude followed the team’s conventions"
+      ],
+      "appearancePrompt": "Man in his early thirties, warm medium skin, short tousled dark curly hair, light stubble, thin dark round glasses, confident friendly half-smile. Plain dark charcoal crew-neck T-shirt, no logos, writing, symbols or graphics.",
+      "sourceGeneration": "exec-277c87f4-2a14-4c57-9d85-afed7b685aeb.png"
+    },
+    {
+      "id": "mara",
+      "name": "Mara",
+      "intro": "Mara brings dry humor to code review and asks the question everyone skipped. How would we know if this broke?",
+      "role": "Senior engineer",
+      "portrait": "mara-base.png",
+      "traits": [
+        "Skeptical of unverified AI claims",
+        "Analytical, direct, dry humor",
+        "Can reject useful automation or add unnecessary manual checks"
+      ],
+      "appearancePrompt": "Woman in her early forties, fair skin, short angular auburn bob with a silver streak, rectangular dark glasses, slate-blue collared shirt with rolled sleeves. Attentive eyes, subtly raised eyebrow, trace of dry humor.",
+      "sourceGeneration": "exec-0cca887d-9d55-48b4-be2b-b49b301361b5.png"
+    },
+    {
+      "id": "elena",
+      "name": "Elena",
+      "intro": "Elena thinks through what could go wrong and helps the team decide where Claude needs a human check.",
+      "role": "AI architect",
+      "portrait": "elena-base.png",
+      "traits": [
+        "Balances AI enthusiasm with proportionate verification",
+        "Matches autonomy to uncertainty and consequences",
+        "Can overcomplicate a straightforward task"
+      ],
+      "appearancePrompt": "Woman in her late thirties, olive skin, dark brown hair in a loose low bun, simple stud earrings. Muted plum blazer over a cream crew-neck shirt, steady thoughtful eyes and a slight warm smile.",
+      "sourceGeneration": "exec-aa904876-19c6-40f0-9279-372669b43fe0.png"
+    },
+    {
+      "id": "owen",
+      "name": "Owen",
+      "intro": "Owen rallies the team around the next release. Sometimes he’s ready to ship while the engineers are still sizing up the work.",
+      "role": "PM",
+      "portrait": "owen-base.png",
+      "traits": [
+        "Well-intentioned and focused on delivery",
+        "Friendly, energetic and supportive",
+        "Sometimes rushes toward fast AI implementation before scope and verification are settled",
+        "Appears when appropriate to the scenario"
+      ],
+      "appearancePrompt": "Black man in his mid-forties, deep brown skin, broad approachable face, short neatly groomed tightly curled black hair with gray at the temples, clean-shaven. Plain white open-collar button-down shirt, alert warm eyes, encouraging eager smile.",
+      "sourceGeneration": "exec-8844e492-ccfb-448d-bffb-888d2dc0b040.png"
+    }
+  ],
+  "authoringGuidance": [
+    "These attitudes are tendencies, not answer keys. Every character can be right or wrong; learners should decide from evidence.",
+    "Preserve identity, clothing, framing, pixel-art style, lighting and transparency when creating expression variants.",
+    "Future candidate expressions: thinking, pleased, concerned. Add only when dialogue requires them."
+  ]
+}

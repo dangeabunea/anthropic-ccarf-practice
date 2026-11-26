@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <style>
+    .eraser { transform: translateX(36px) }
+    @media (prefers-reduced-motion: no-preference) {
+      .eraser { animation: command 7s infinite }
+      @keyframes command {
+        0%, 15% { transform: translateX(0); animation-timing-function: steps(6, end) }
+        42%, 72% { transform: translateX(36px); animation-timing-function: steps(6, end) }
+        88%, 100% { transform: translateX(0) }
+      }
+    }
+  </style>
+  <!-- Peach CRT case, inset screen and drive. -->
+  <path fill="#baa4b2" d="M7 10h50v3h4v35h-3v10H9V47H5V14h2z"/>
+  <path fill="#443344" d="M7 6h48v2h3v3h2v31h-2v4h-3v3h2v7H7v-7h2v-3H6v-3H3V11h2V8h2z"/>
+  <path fill="#efc3ac" d="M8 9h46v2h3v30h-3v3H8v-3H6V12h2z"/>
+  <path fill="#fff0dd" d="M8 10h45v2H10v27H8z"/>
+  <path fill="#846879" d="M10 13h44v25H10z"/>
+  <path fill="#322937" d="M11 15h42v21H11z"/>
+  <path fill="#f5ceb7" d="M10 47h44v6H10z"/>
+  <path fill="#826274" d="M11 45h42v2H11zM34 49h12v2H34z"/>
+  <path fill="#64916e" d="M49 49h3v2h-3z"/>
+  <defs><clipPath id="screen"><path d="M11 16h42v19H11z"/></clipPath></defs>
+  <g clip-path="url(#screen)">
+    <path fill="none" stroke="#fca16d" stroke-width="1.4" d="m12 22 3 3-3 3"/>
+    <g transform="translate(17 0) scale(.9 1)">
+      <text x="0" y="29" font-family="Consolas, monospace" font-size="10" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ffe8d3" shape-rendering="auto">claude</text>
+      <g class="eraser">
+        <path fill="#322937" d="M0 17h40v18H0z"/>
+        <path fill="#fca16d" d="M0 30h4v2H0z"/>
+      </g>
+    </g>
+  </g>
+</svg>

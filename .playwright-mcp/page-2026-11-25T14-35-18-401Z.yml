@@ -1,0 +1,54 @@
+- generic [ref=f1e1]:
+  - link "Skip to content" [ref=f1e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - link [ref=f1e5] [cursor=pointer]:
+        - /url: "#home"
+        - img "Claude Exam Practice" [ref=f1e6]
+      - navigation "Breadcrumb" [ref=f1e7]:
+        - link "Home" [ref=f1e8] [cursor=pointer]:
+          - /url: "#home"
+        - generic [aria-hidden] [ref=f1e9]: /
+        - link "CCAR-F" [ref=f1e10] [cursor=pointer]:
+          - /url: "#exam"
+        - generic [aria-hidden] [ref=f1e11]: /
+        - link "Domain 3" [ref=f1e12] [cursor=pointer]:
+          - /url: "#domain/3"
+        - generic [aria-hidden] [ref=f1e13]: /
+        - generic [ref=f1e14]: Challenges
+      - link "About the practice" [ref=f1e15] [cursor=pointer]:
+        - /url: "#about"
+  - main [active] [ref=f1e16]:
+    - generic [ref=f1e17]:
+      - link "← Domain 3" [ref=f1e18] [cursor=pointer]:
+        - /url: "#domain"
+      - heading "Challenges" [level=1] [ref=f1e20]
+      - generic [ref=f1e21]:
+        - navigation "Challenge folders" [ref=f1e22]:
+          - link "Inbox 2" [ref=f1e23] [cursor=pointer]:
+            - /url: "#challenges"
+            - text: Inbox
+            - generic [ref=f1e24]: "2"
+          - link "Archive 0" [ref=f1e25] [cursor=pointer]:
+            - /url: "#challenges/archive"
+            - text: Archive
+            - generic [ref=f1e26]: "0"
+        - generic [ref=f1e27]:
+          - heading "Inbox" [level=2] [ref=f1e28]
+          - link "Leo Works on my machine Could you look at the test in my cart-api branch? Mara and I started Claude Code at the root of separate checkouts of the same commit. We both asked it to add a unit test for total(). Mine landed in tests/total.test.ts. Hers landed next to src/total.ts. Both pass. The reviewer asked me to move mine. What will help the next contributor get the layout right? New" [ref=f1e29] [cursor=pointer]:
+            - /url: "#challenges/works-on-my-machine"
+            - generic [ref=f1e30]:
+              - generic [ref=f1e31]: Leo
+              - strong [ref=f1e32]: Works on my machine
+              - generic [ref=f1e33]: Could you look at the test in my cart-api branch? Mara and I started Claude Code at the root of separate checkouts of the same commit. We both asked it to add a unit test for total(). Mine landed in tests/total.test.ts. Hers landed next to src/total.ts. Both pass. The reviewer asked me to move mine. What will help the next contributor get the layout right?
+            - generic [ref=f1e34]: New
+          - 'link "Elena Buried in the build log Can you look at PR #218 with me? The checkout team promised free shipping on orders of $50 or more. Our CI review caught a bug, but Leo had the diff open and still missed the finding. Here’s their exchange. New" [ref=f1e35] [cursor=pointer]':
+            - /url: "#challenges/buried-in-the-build-log"
+            - generic [ref=f1e36]:
+              - generic [ref=f1e37]: Elena
+              - strong [ref=f1e38]: Buried in the build log
+              - generic [ref=f1e39]: "Can you look at PR #218 with me? The checkout team promised free shipping on orders of $50 or more. Our CI review caught a bug, but Leo had the diff open and still missed the finding. Here’s their exchange."
+            - generic [ref=f1e40]: New
+  - contentinfo [ref=f1e41]:
+    - generic [ref=f1e42]: Independent exam practice by Dan Geabunea. All questions are original practice material written independently from the public exam guide; they are not real exam questions. This site is not affiliated with or endorsed by Anthropic.

@@ -17,7 +17,7 @@
       "effective": "July 2026"
     },
     "version": "1.0.0",
-    "updated": "2026-11-10",
+    "updated": "2026-11-26",
     "disclaimer": "This is an unofficial study aid for self-evaluation. These are not official exam questions, they are not drawn from the real exam, and they are not affiliated with or endorsed by Anthropic. They were written against the public Domain 3 exam guide and the Claude Code documentation. If an explanation here conflicts with the official documentation, trust the documentation.",
     "rehearseThreshold": 0.75,
     "targetScore": 0.8,
@@ -40,7 +40,7 @@
     },
     "3.4": {
       "title": "Plan mode vs. direct execution",
-      "docs": "https://code.claude.com/docs/en/commands#plan"
+      "docs": "https://code.claude.com/docs/en/common-workflows#plan-before-editing"
     },
     "3.5": {
       "title": "Iterative refinement",
@@ -63,18 +63,18 @@
       "kind": "skills",
       "scenario": "codegen",
       "difficulty": "standard",
-      "concept": "User-level CLAUDE.md is personal and not version-controlled; team standards belong at project level.",
+      "concept": "A committed project CLAUDE.md shares the team's conventions with everyone who clones the repository.",
       "stem": "Your team's Spring Boot conventions (constructor injection only, SLF4J for logging, records for DTOs) were written months ago by the tech lead, and Claude follows them in the tech lead's sessions. A developer who joined this week clones the repository, and in their sessions Claude uses field injection and `System.out.println`. The tech lead confirms the conventions are stored in `~/.claude/CLAUDE.md` on their own machine. What should you do?",
       "options": [
         {
           "id": "a",
           "text": "Move the conventions to the project `CLAUDE.md` and commit it to the repository.",
-          "why": "Correct. `~/.claude/CLAUDE.md` is user-level: it applies only to the person whose machine it is on, and it never goes through version control. A project-level `CLAUDE.md` (at the repo root or in `.claude/CLAUDE.md`) is committed, so every teammate gets it on clone and pull."
+          "why": "Correct. The lead's home-directory file supplies personal instructions across projects. Committing the team conventions in `./CLAUDE.md` or `./.claude/CLAUDE.md` makes them available in each teammate's checkout."
         },
         {
           "id": "b",
           "text": "Send the new developer a copy of the file to place in their own `~/.claude/CLAUDE.md`.",
-          "why": "This fixes one person for today. It is still user-level and still outside version control, so every developer ends up with a private copy that drifts, and the next new hire hits the same problem."
+          "why": "A manual copy helps this developer today. Future hires still need a copy, and teammates must synchronize later changes themselves."
         },
         {
           "id": "c",
@@ -327,8 +327,8 @@
       "kind": "skills",
       "scenario": "codegen",
       "difficulty": "standard",
-      "concept": "A `paths` glob rule loads conventions for one file type wherever it lives, and only when Claude works on a matching file.",
-      "stem": "Your team has agreed on idempotency and retry conventions for Kafka consumers. Consumer classes are named `*Listener.java` and live in three backend modules: `backend/detection`, `backend/rest-api`, and `backend/notifications`. To keep context lean, Claude should get these conventions whenever it works on a listener and at no other time. Which setup does that?",
+      "concept": "A project rule can use a `paths` glob to load conventions when Claude accesses a matching file.",
+      "stem": "Your team has agreed on idempotency and retry conventions for Kafka consumers. Consumer classes are named `*Listener.java` and live in three backend modules: `backend/detection`, `backend/rest-api`, and `backend/notifications`. To keep context lean, the team wants these instructions to load automatically when Claude first reads or edits a listener file. Opening a session at the repository root and editing an unrelated file should not trigger them. Which setup does that?",
       "options": [
         {
           "id": "a",
@@ -337,7 +337,7 @@
         },
         {
           "id": "b",
-          "text": "A `.claude/rules/kafka-listeners.md` file with `paths: [\"backend/**/*Listener.java\"]`.",
+          "text": "A `.claude/rules/kafka-listeners.md` file with `paths: [\"backend/**/*Listener.java\"]` in its YAML frontmatter.",
           "why": "Correct. The glob picks out listener files by name in any backend module, and the rule loads only when Claude reads or edits one of them. One file covers all three modules and any module added later."
         },
         {
@@ -352,7 +352,7 @@
         }
       ],
       "correct": "b",
-      "explanation": "For a convention tied to a file type spread over several directories, a `.claude/rules/` file with a `paths` glob is both automatic and narrow. It loads for matching files only, wherever they live."
+      "explanation": "Use a project rule when a file pattern determines when instructions should load. Here the glob matches listener classes at any depth under `backend/`, including classes in future backend modules."
     },
     {
       "id": "q10",
@@ -994,7 +994,7 @@
         {
           "id": "c",
           "text": "In `TransponderValidator.isValidSquawk()`, reject squawk codes that contain an 8 or a 9, and add a unit test for each.",
-          "why": "Correct. It's one validation check in one method, with a fully specified rule: squawk codes are octal, so 8 and 9 never appear. There's nothing to design, so a plan adds only overhead."
+          "why": "Correct. The task names the method, the two inputs to reject and the tests to add. The developer can implement it directly and verify both cases."
         },
         {
           "id": "d",
@@ -1011,7 +1011,7 @@
         "c",
         "e"
       ],
-      "explanation": "Choose the mode by how much is still undecided. A single validation with a fully specified outcome goes straight to direct execution, while restructurings, technology choices, and changes across many components start in plan mode."
+      "explanation": "C and E specify the edit and how to verify it. A, B and D leave service boundaries, transport choices or rollout details to settle. A plan gives the team a chance to review those decisions before implementation."
     },
     {
       "id": "q29",
@@ -1094,6 +1094,442 @@
         "e"
       ],
       "explanation": "In a CI review job, CLAUDE.md supplies the project context (unless `--bare` turns discovery off), and `--output-format json` with `--json-schema` puts validated findings in `structured_output` for the posting script."
+    },
+    {
+      "id": "q31",
+      "task": "3.1",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "tricky",
+      "concept": "An instruction that only some teammates receive usually lives at user level; team rules belong in the committed project CLAUDE.md.",
+      "stem": "Your team of 14 engineers uses Claude Code on a shared repository, and you hire about two engineers a month. A new hire reports that Claude keeps writing database queries with the raw query helper, while the senior engineers' sessions consistently use the team's approved repository layer. You find that the rule 'All data access goes through the repository layer in `services/data/`' exists only in the tech lead's `~/.claude/CLAUDE.md` file. What is the most effective fix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ask each new hire to copy the tech lead's `~/.claude/CLAUDE.md` file into their own home directory during onboarding.",
+          "why": "This would work for each person who remembers to do it, but it is a manual step repeated every month, and the copies drift as soon as the tech lead edits their file. User-level files are not under version control, so the team never shares one source of truth."
+        },
+        {
+          "id": "b",
+          "text": "Move the rule into the project `CLAUDE.md` at the repository root (or `.claude/CLAUDE.md`) and commit it to version control.",
+          "why": "The project-level `CLAUDE.md` is the team-shared level: once committed, every engineer who clones or pulls the repository gets the rule automatically, including future hires, with one file to maintain."
+        },
+        {
+          "id": "c",
+          "text": "Move the rule into a `CLAUDE.local.md` file at the repository root so it sits next to the project code.",
+          "why": "`CLAUDE.local.md` is for personal, project-specific preferences and is meant to be added to `.gitignore`. It never reaches teammates, so the new hire would still not get the rule."
+        },
+        {
+          "id": "d",
+          "text": "Move the rule into the tech lead's `~/.claude/rules/` directory so it loads as a separate rule file.",
+          "why": "`~/.claude/rules/` is also user-level: it applies only to the tech lead on their own machine. Reorganizing the rule into its own file does not change who receives it."
+        }
+      ],
+      "correct": "b",
+      "explanation": "`CLAUDE.md` instructions are layered. User-level files (`~/.claude/CLAUDE.md` and `~/.claude/rules/`) apply only to one person on one machine, `CLAUDE.local.md` is personal and gitignored, and only the project-level `CLAUDE.md` (root or `.claude/`) is shared through version control. When some teammates get an instruction and others do not, first check which level it lives in.\nExam tip: 'new team member doesn't get the conventions' → the instruction is at user level; move it to the committed project `CLAUDE.md`.\nDocs: https://code.claude.com/docs/en/memory#choose-where-to-put-claude-md-files"
+    },
+    {
+      "id": "q32",
+      "task": "3.1",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "standard",
+      "concept": "Large CLAUDE.md files are made modular by splitting shared topics into .claude/rules/ files and @-importing package-specific standards only where they apply.",
+      "stem": "Your monorepo has three packages, `packages/web`, `packages/api` and `packages/batch`, and a single 900-line root `CLAUDE.md` that mixes shared testing, API and deployment standards with package-specific ones such as web accessibility rules. Several maintainers edit it in parallel and their changes keep conflicting, and the batch maintainers complain that Claude applies web accessibility rules to batch jobs. Each package's maintainers know which package-specific standards apply to their package. Which two changes best address both problems? (Select two.)",
+      "options": [
+        {
+          "id": "a",
+          "text": "Split the shared standards into focused topic files such as `testing.md`, `api-conventions.md` and `deployment.md` under `.claude/rules/`.",
+          "why": "Topic-specific files in `.claude/rules/` replace one monolithic file with small files that different maintainers own and edit separately, which removes most of the conflicting edits. Rule files without a `paths` field still load for everyone, which is right for standards every package shares."
+        },
+        {
+          "id": "b",
+          "text": "Keep the single file but mark the most important lines with IMPORTANT and capital letters so they stand out more.",
+          "why": "Emphasis does nothing about parallel edits to one file or about irrelevant standards reaching the batch package. Current guidance is that a line lost in a long file means the file should be shorter, and extra emphasis tends to make Claude over-apply rules."
+        },
+        {
+          "id": "c",
+          "text": "Move the standards into each maintainer's `~/.claude/CLAUDE.md` so every person keeps only the rules they need.",
+          "why": "User-level files are not shared through version control, so every other engineer working in a package would lose the standards, and the copies would diverge with no review."
+        },
+        {
+          "id": "d",
+          "text": "In each package's `CLAUDE.md`, `@-import` only the package-specific standards files (e.g. `@docs/standards/batch.md`) it needs.",
+          "why": "An `@path` reference in `packages/batch/CLAUDE.md` pulls in just the standards its maintainers chose (the path resolves relative to that `CLAUDE.md` file). Because those files live outside `.claude/rules/`, they reach Claude only through the package that imports them, so batch work no longer gets web accessibility rules."
+        },
+        {
+          "id": "e",
+          "text": "Convert all standards into one skill with `disable-model-invocation: true` so it loads only when someone types its command.",
+          "why": "Coding standards must apply on every relevant task, which is what always-loaded configuration is for. With `disable-model-invocation: true` Claude can never load the skill itself, so the standards would be ignored unless a developer remembered to run the command."
+        }
+      ],
+      "correct": [
+        "a",
+        "d"
+      ],
+      "explanation": "Keep `CLAUDE.md` modular: move shared topics into small files under `.claude/rules/`, and let each package's `CLAUDE.md` `@-import` (written as `@path/to/file`) only the package-specific standards files its maintainers select. Keep those package-specific files outside `.claude/rules/`, because every `.md` file there without a `paths` field loads for everyone. A package's `CLAUDE.md`, and so its imports, is loaded when Claude reads files in that package. Imports resolve relative to the importing file and can nest up to four hops. Skills are for on-demand workflows, not universal standards.\nExam tip: 'huge `CLAUDE.md`, packages need different standards' → `.claude/rules/` topic files plus per-package `@-imports`.\nDocs: https://code.claude.com/docs/en/memory#import-additional-files"
+    },
+    {
+      "id": "q33",
+      "task": "3.2",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "tricky",
+      "concept": "context: fork runs a skill in a separate subagent so verbose skill output does not pollute the main conversation.",
+      "stem": "Your team has a project skill, `/map-dependencies`, that walks the whole codebase and prints the full dependency graph, often 4,000+ lines, before giving a short summary of risky cycles. Developers run it several times a day in the middle of feature work, and afterwards Claude's answers about the feature they were building become vague, because the graph output now fills most of the conversation. Developers only need the summary, and the fix should not depend on anyone remembering an extra step. What is the most effective change?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Add `disable-model-invocation: true` to the skill's frontmatter so the skill runs only when a developer types the command.",
+          "why": "This controls who can start the skill, not where its output goes. Developers already start it by hand, and the 4,000-line graph would still land in the main conversation."
+        },
+        {
+          "id": "b",
+          "text": "Tell developers to run `/compact` right after each `/map-dependencies` run to shrink the graph output in the conversation.",
+          "why": "Compacting does shrink the context, but it is exactly the manual extra step the team wants to avoid, and it summarizes the feature work too, which can lose detail. Isolating the output at the source is more reliable."
+        },
+        {
+          "id": "c",
+          "text": "Add `context: fork` to the skill's frontmatter so the skill runs in a separate subagent and only its result returns.",
+          "why": "With `context: fork` the skill runs as its own subagent with its own context window. The verbose graph stays there and only the result comes back, so the feature conversation stays clean with no action from developers."
+        },
+        {
+          "id": "d",
+          "text": "Move the skill's instructions into `.claude/commands/map-dependencies.md` so it runs as a classic slash command instead.",
+          "why": "A command file and a skill with the same name both create `/map-dependencies` and behave the same way. The output would still be printed into the main conversation."
+        }
+      ],
+      "correct": "c",
+      "explanation": "Skills normally run inline, so everything they print enters the main conversation. Setting `context: fork` in `SKILL.md` frontmatter runs the skill in a forked subagent context; the subagent does not see the conversation history, does its noisy work, and returns only its result. Use it for skills that produce verbose output (codebase analysis) or exploratory context (brainstorming).\nExam tip: 'skill output floods the main session' → `context: fork`, not `disable-model-invocation` or manual `/compact`.\nDocs: https://code.claude.com/docs/en/skills#run-skills-in-a-subagent"
+    },
+    {
+      "id": "q34",
+      "task": "3.2",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "standard",
+      "concept": "Team workflows go in a committed project skill, and argument-hint tells developers which argument the skill expects.",
+      "stem": "You are writing a `/release-notes` workflow that drafts release notes for a given version from the commit history. It must be available to every developer as soon as they clone or pull the repository. In a trial run, developers often typed `/release-notes` with no version, so Claude guessed one from the latest tag. Which two configuration choices best meet these needs? (Select two.)",
+      "options": [
+        {
+          "id": "a",
+          "text": "Save it as `~/.claude/skills/release-notes/SKILL.md` and share the file with teammates in the team chat.",
+          "why": "`~/.claude/skills/` is the personal location. It is not version-controlled, so new clones do not get it and every copy shared through chat can drift."
+        },
+        {
+          "id": "b",
+          "text": "Save it as `.claude/skills/release-notes/SKILL.md` in the repository and commit it to version control.",
+          "why": "Project skills in `.claude/skills/` are part of the repository, so every developer gets `/release-notes` when they clone or pull."
+        },
+        {
+          "id": "c",
+          "text": "Put the `release-notes` procedure in the root `CLAUDE.md` so it is always loaded in every session.",
+          "why": "`CLAUDE.md` is for universal standards that should be loaded all the time. A task-specific procedure there costs context in every unrelated session and does not create a `/release-notes` command."
+        },
+        {
+          "id": "d",
+          "text": "Set `user-invocable: false` in the skill's frontmatter so only Claude can start the workflow when it sees fit.",
+          "why": "`user-invocable: false` hides the skill from the `/` menu, so developers could no longer run `/release-notes` themselves, and it does nothing about the missing version."
+        },
+        {
+          "id": "e",
+          "text": "Add `argument-hint: [version]` to the skill's frontmatter so the expected argument is shown as developers type.",
+          "why": "`argument-hint` shows the expected version in autocomplete as developers type the command, so fewer runs start without one."
+        }
+      ],
+      "correct": [
+        "b",
+        "e"
+      ],
+      "explanation": "Project-scoped skills and commands (`.claude/skills/`, `.claude/commands/`) are shared through version control; personal ones (`~/.claude/skills/`, `~/.claude/commands/`) are not. Frontmatter tunes behavior: `argument-hint` signals the expected arguments, `context: fork` isolates output, and invocation controls decide who can start the skill. Use skills for on-demand task workflows and `CLAUDE.md` for always-loaded standards.\nExam tip: 'available to everyone who clones' → `.claude/skills/` or `.claude/commands/` in the repo; 'developers forget the parameter' → `argument-hint`.\nDocs note: the docs describe `argument-hint` as an autocomplete hint that is display-only; it does not block a run with no argument. For a hard stop, have the skill body ask for the version when `$ARGUMENTS` is empty.\nDocs: https://code.claude.com/docs/en/skills#frontmatter-reference"
+    },
+    {
+      "id": "q35",
+      "task": "3.3",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "tricky",
+      "concept": "Path-scoped .claude/rules/ files with glob patterns apply conventions to files of a type wherever they live, without loading them in every session.",
+      "stem": "Your repository keeps shared Terraform (infrastructure-as-code) modules in `infra/`, but each of your 30 services also has its own Terraform files (`.tf`) under `services/<name>/deploy/`, and new services are added every month. The Terraform conventions (tagging, state backend, naming) live in `infra/CLAUDE.md`. Claude follows them in `infra/` but ignores them when working on `services/payments/deploy/main.tf`. Most sessions never touch Terraform, and the team wants to keep the always-loaded context small. What is the best way to apply the conventions wherever Terraform files live?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Move the conventions into `.claude/rules/terraform.md` with `paths` frontmatter set to the glob pattern `**/*.tf`.",
+          "why": "A path-scoped rule activates only when Claude works with files matching the glob, so it covers `.tf` files in any directory, including services added later, and costs nothing in sessions that never touch Terraform."
+        },
+        {
+          "id": "b",
+          "text": "Copy `infra/CLAUDE.md` into every `services/<name>/deploy/` directory so each one has the conventions locally.",
+          "why": "Directory-level `CLAUDE.md` files would work for the existing 30 directories, but that is 30 copies to keep in sync, and every new service added each month starts without them unless someone remembers to copy the file."
+        },
+        {
+          "id": "c",
+          "text": "Move the conventions into the root `CLAUDE.md` so they are loaded in every session regardless of which file is open.",
+          "why": "This makes the rules apply everywhere, but it loads Terraform conventions into every session, including the many that never touch Terraform, which is exactly what the team wants to avoid."
+        },
+        {
+          "id": "d",
+          "text": "Move the conventions into `.claude/rules/terraform.md` without frontmatter so the rules file is picked up automatically.",
+          "why": "A rules file without a `paths` field is unconditional: it loads at launch with the same priority as the project `CLAUDE.md`, so it has the same always-loaded cost as putting it in the root file."
+        }
+      ],
+      "correct": "a",
+      "explanation": "Directory-level `CLAUDE.md` files are bound to one directory tree. When a convention follows a file type spread across the codebase (tests, Terraform, migrations), use a `.claude/rules/` file whose YAML frontmatter `paths` field holds glob patterns. It loads only when matching files are in play, which keeps irrelevant context out of other sessions.\nExam tip: 'conventions for a file type spread across many directories' → `.claude/rules/` with `paths` globs, not per-directory `CLAUDE.md`.\nDocs note: the guide says path-scoped rules load when Claude edits matching files; the current docs say they load when Claude reads matching files. Either way they apply while Claude works on a `.tf` file.\nDocs: https://code.claude.com/docs/en/memory#path-specific-rules"
+    },
+    {
+      "id": "q36",
+      "task": "3.4",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "standard",
+      "concept": "Plan mode fits large multi-file changes and decisions between valid approaches; well-scoped single-location changes go straight to direct execution.",
+      "stem": "Your team has five Claude Code tasks queued for today. Which two tasks should start in plan mode rather than direct execution? (Select two.)",
+      "options": [
+        {
+          "id": "a",
+          "text": "Fix a crash in the invoice formatter where the stack trace points to a missing null check on line 88.",
+          "why": "A single-file bug with a clear stack trace has an obvious, well-scoped fix. Planning adds a review step without reducing any real risk, so direct execution fits."
+        },
+        {
+          "id": "b",
+          "text": "Add a check to the signup handler that rejects birth dates in the future, using an error message already agreed.",
+          "why": "Adding one validation conditional to one function, with the behavior fully specified, is the textbook case for direct execution."
+        },
+        {
+          "id": "c",
+          "text": "Replace the logging library used in 52 files with one whose structured fields and log levels work differently.",
+          "why": "A library migration touching dozens of files with semantic differences needs exploration and a reviewed approach before edits; discovering mismatches halfway through would mean costly rework."
+        },
+        {
+          "id": "d",
+          "text": "Rename a misspelled local variable inside one function and update its three references in that same function.",
+          "why": "A local rename has a tiny, known scope and no design decision, so direct execution is appropriate."
+        },
+        {
+          "id": "e",
+          "text": "Connect a new partner either through a message queue or through webhooks, each needing different infrastructure.",
+          "why": "Choosing between valid integration approaches with different infrastructure requirements is an architectural decision; plan mode lets Claude explore the codebase and lay out the options before anything is changed."
+        }
+      ],
+      "correct": [
+        "c",
+        "e"
+      ],
+      "explanation": "In plan mode Claude reads the code and proposes a plan but makes no edits until you approve it. That pays off for large-scale or multi-file changes, tasks with several valid approaches, and architectural decisions. For small changes with a clear scope, planning is overhead, so use direct execution. A common pattern is to plan a migration first, then execute the approved plan directly.\nExam tip: '45+ files', 'choose between approaches', 'restructure' → plan mode; 'one function, clear stack trace' → direct execution.\nDocs: https://code.claude.com/docs/en/common-workflows#plan-before-editing"
+    },
+    {
+      "id": "q37",
+      "task": "3.4",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "tricky",
+      "concept": "The Explore subagent keeps verbose discovery output out of the main conversation and returns only a summary for planning.",
+      "stem": "An engineer uses Claude Code to plan a migration of a legacy billing module of about 300 files. In the last attempt, Claude read dozens of files directly in the main conversation during discovery; by the time planning started, the conversation was already full of raw file contents before any notes could be written, and Claude described the code in terms of 'typical patterns' instead of the specific classes it had read. The engineer only needs the discovery conclusions to write the plan. What should they do differently on the next attempt?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Let discovery run in the main conversation as before, then ask Claude to write its findings to a notes file before planning.",
+          "why": "A notes file does help persist findings, but the raw file contents still flood the main conversation during discovery, which is when the degradation happened. It treats the symptom after the damage is done."
+        },
+        {
+          "id": "b",
+          "text": "Have the discovery phase run in the `Explore` subagent, so file reads stay in its context and only a summary comes back.",
+          "why": "`Explore` is a read-only subagent for file discovery and code search with its own context window. The raw reads stay there and the main conversation receives only the conclusions it needs for planning."
+        },
+        {
+          "id": "c",
+          "text": "Ask Claude to read all 300 files up front in plan mode, so the plan is based on complete information from the start.",
+          "why": "Plan mode prevents edits, but asking for all 300 files up front is the opposite of focused discovery: it multiplies the raw content in play instead of keeping only conclusions, and the plan needs the conclusions, not every file."
+        },
+        {
+          "id": "d",
+          "text": "Record the discovered class names in the root `CLAUDE.md` as Claude finds them, so they reload in every later session.",
+          "why": "This puts temporary investigation notes into a shared file that loads for the whole team in every session, and it does nothing to stop the raw file contents from filling the current conversation."
+        }
+      ],
+      "correct": "b",
+      "explanation": "Multi-phase work has a noisy discovery phase whose raw output is not needed later. Delegating it to the `Explore` subagent (read-only, own context window) returns a summary and keeps the main conversation focused; plan mode then turns that summary into an approved plan, and direct execution carries it out.\nExam tip: 'verbose discovery is exhausting the main context' → `Explore` subagent.\nDocs note: in plan mode, current Claude Code does its research through the built-in `Plan` subagent; `Explore` is the read-only subagent Claude uses for codebase search and discovery. The guide names `Explore`, and both keep discovery output out of the main conversation. Current best-practices notes that running out of context is rarer with large windows, but still recommends subagents for keeping noisy output out of the main conversation.\nDocs: https://code.claude.com/docs/en/sub-agents"
+    },
+    {
+      "id": "q38",
+      "task": "3.5",
+      "scenario": "codegen",
+      "kind": "skills",
+      "difficulty": "standard",
+      "concept": "When prose is interpreted inconsistently, concrete input/output examples and tests written first pin down the expected transformation.",
+      "stem": "You ask Claude Code to write a script that migrates legacy customer records to a new schema. Your instruction says to 'normalize phone numbers and handle missing values sensibly'. Across three attempts, the script turns a missing phone number into an empty string, then 'N/A', then drops the whole record, and it formats '+1 (555) 010-2000' differently each time. Which two actions would most effectively get Claude to a consistent, correct script? (Select two.)",
+      "options": [
+        {
+          "id": "a",
+          "text": "Give two or three concrete input records with the exact output expected, including one with a missing phone number.",
+          "why": "Concrete input/output pairs remove the ambiguity that prose leaves: Claude sees exactly what a missing value and that phone format should become, so every attempt converges on the same transformation."
+        },
+        {
+          "id": "b",
+          "text": "Rewrite the instruction with stronger wording, such as 'ALWAYS handle missing values correctly and consistently'.",
+          "why": "Louder wording is still vague: it never says what 'correct' is for a missing phone number, so Claude still has to guess."
+        },
+        {
+          "id": "c",
+          "text": "Write tests first for normal, missing and oddly formatted phone values, then have Claude iterate on the failures.",
+          "why": "Tests define expected behavior, including the edge cases, and give Claude a check it can run; sharing the failures drives each iteration toward the specified output."
+        },
+        {
+          "id": "d",
+          "text": "Ask Claude to report a confidence score for each transformation rule and keep only rules rated 8 or higher.",
+          "why": "Self-reported confidence does not define the target behavior, and Claude can be confident in any of the three interpretations it already produced."
+        },
+        {
+          "id": "e",
+          "text": "Run the same prompt five times and keep whichever version of the script appears most often in the results.",
+          "why": "Majority voting picks the most common interpretation, not the one you want, and costs five runs while the requirement stays undefined."
+        }
+      ],
+      "correct": [
+        "a",
+        "c"
+      ],
+      "explanation": "Inconsistent results from a prose instruction mean the instruction is ambiguous. Show the transformation instead of describing it: a few concrete input/output examples (including the edge case), and a test suite written before implementation that Claude iterates against by reading failures. Related patterns: use the interview pattern in unfamiliar domains, and send interacting issues in one message but fix independent ones one at a time.\nExam tip: 'prose interpreted differently each time' → concrete input/output examples; 'edge cases keep breaking' → tests first, iterate on failures.\nDocs note: the guide asks for 2–3 examples; Anthropic's prompting docs suggest 3–5 (https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/multishot-prompting). 'Two or three' matches the guide.\nDocs: https://code.claude.com/docs/en/best-practices#give-claude-a-check-to-run"
+    },
+    {
+      "id": "q39",
+      "task": "3.6",
+      "scenario": "ci",
+      "kind": "skills",
+      "difficulty": "tricky",
+      "concept": "Re-run reviews avoid duplicate PR comments by including prior findings in context and reporting only new or still-unaddressed issues.",
+      "stem": "Your CI job runs a Claude Code review on every push to a pull request and posts each finding as an inline comment. On a pull request with five pushes, developers see the same missing-input-validation finding posted five times, worded slightly differently each time, even though the developer added the validation in the second push. Some other findings involve code changed across several pushes. Developers have started ignoring the bot. What is the most effective change?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Have the posting script skip any finding whose text exactly matches a comment already posted on the pull request.",
+          "why": "Deduplicating before posting is a reasonable idea, but each run words the same finding differently, so exact text matching would let most repeats through. The review itself needs to know what was already reported."
+        },
+        {
+          "id": "b",
+          "text": "Review only the diff introduced by the latest push instead of reviewing the full pull request diff.",
+          "why": "This avoids some repeats, but the reviewer loses sight of the rest of the change: it cannot tell whether earlier findings were addressed, and it misses the findings that involve code changed across several pushes."
+        },
+        {
+          "id": "c",
+          "text": "Add 'only report high-confidence findings' to the review prompt so that fewer comments are generated overall.",
+          "why": "A vague confidence instruction may reduce volume, but the repeated finding is a real, high-confidence issue, so it would still be posted on every push."
+        },
+        {
+          "id": "d",
+          "text": "Pass the findings from earlier reviews into the prompt and tell Claude to report only new or still-unaddressed issues.",
+          "why": "With the prior findings in context, Claude can see that the validation finding was already reported and has since been fixed, recognize repeats even when it would word them differently, and report only issues that are new or still open."
+        }
+      ],
+      "correct": "d",
+      "explanation": "Each CI review run starts without memory of earlier runs, so it rediscovers and rephrases the same issues. Give it the previous findings as context and an explicit instruction to report only new or still-unaddressed issues. Recognizing the same issue across different wordings is a semantic judgment, which string matching in a script cannot make reliably.\nExam tip: 'duplicate PR comments after new commits' → include prior findings in context, report only new or unaddressed issues.\nSource: CCAR-F exam guide, Task Statement 3.6 (guide pattern)"
+    },
+    {
+      "id": "q40",
+      "task": "3.6",
+      "scenario": "ci",
+      "kind": "skills",
+      "difficulty": "tricky",
+      "concept": "--output-format json with --json-schema returns schema-conforming findings in the structured_output field for machine parsing.",
+      "stem": "Your CI step runs `claude -p` with `--output-format json` and passes the review to a script that posts inline PR comments. The script reads the `result` field and parses it as a list of findings, but about one run in twenty fails because the review text adds a sentence of introduction or wraps the list in a markdown code fence. The pipeline must not fail on output formatting. What is the most effective change?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Switch to `--output-format stream-json` so each finding arrives as its own JSON event the script can read.",
+          "why": "`stream-json` emits a JSON event per message as the run progresses (token deltas only with `--include-partial-messages`), not one event per finding; the review text inside those events is still free-form."
+        },
+        {
+          "id": "b",
+          "text": "Add 'respond only with a raw JSON array, no other text' to the prompt and keep parsing the `result` field.",
+          "why": "A prompt instruction would make the failures rarer, but it is still probabilistic and some runs will add text around the list. The pipeline must never fail on formatting, so an enforced schema is the better fix."
+        },
+        {
+          "id": "c",
+          "text": "Add `--json-schema` with a schema for the findings list and read the `structured_output` field instead of `result`.",
+          "why": "With `--output-format json`, `--json-schema` makes Claude Code return output that conforms to the schema in the `structured_output` field, separate from the free-text `result`, so the script parses a known shape."
+        },
+        {
+          "id": "d",
+          "text": "Add the `--strict-json` flag so Claude Code rejects any response that is not valid JSON before it exits.",
+          "why": "Claude Code has no `--strict-json` flag. Schema-conforming output comes from `--json-schema` used together with `--output-format json`."
+        }
+      ],
+      "correct": "c",
+      "explanation": "In CI, run Claude Code non-interactively with `-p`, and when another program consumes the output, combine `--output-format json` with `--json-schema`. The JSON response then carries session metadata, the text in `result`, and the schema-conforming data in `structured_output`, ready to post as inline PR comments. If a run ends without valid structured output, for example because Claude declined, the field is missing, so check that it exists before using it.\nExam tip: 'CI needs machine-parseable findings' → `-p --output-format json --json-schema`.\nDocs: https://code.claude.com/docs/en/headless#get-structured-output"
+    },
+    {
+      "id": "q41",
+      "task": "3.2",
+      "scenario": "codegen",
+      "kind": "knowledge",
+      "difficulty": "tricky",
+      "concept": "A personal skill with the same name as a project skill shadows it for that user, so a personal variant that must coexist with the team version needs a different name.",
+      "stem": "Your repository has a project skill at `.claude/skills/review/SKILL.md` that runs the team's review checklist as `/review`. A senior engineer wants a stricter variant with extra performance checks for her own use, but before opening each pull request she still runs the team's `/review` so her results match her teammates'. She copied the skill to `~/.claude/skills/review/SKILL.md` and edited it. Now `/review` in her sessions always runs the strict version and she cannot run the team version; teammates see no change. What should she do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Commit her variant to the repository as `.claude/skills/review-strict/` so that it sits next to the team skill.",
+          "why": "Both commands would exist, but a project skill is shared through version control, so her personal experiment would appear in every teammate's command menu. Personal variants belong in her user-level skills."
+        },
+        {
+          "id": "b",
+          "text": "Keep the same name, but add `context: fork` to her personal copy so the team version runs in the main session instead.",
+          "why": "`context: fork` only runs the skill in an isolated subagent context; it does not change which same-named skill `/review` resolves to. Her personal copy still shadows the team skill."
+        },
+        {
+          "id": "c",
+          "text": "Rename her personal skill to a distinct name such as `~/.claude/skills/review-strict/` so both commands exist.",
+          "why": "Correct. With a distinct name, `/review` resolves to the team's project skill again and `/review-strict` runs her variant. It lives in her home directory, so teammates are unaffected."
+        },
+        {
+          "id": "d",
+          "text": "Put her extra performance checks into her `~/.claude/CLAUDE.md` so that they apply on top of every `/review` run.",
+          "why": "User-level CLAUDE.md is loaded in every session, so the checks would color all her work, and she could no longer run the plain team checklist to match teammates' results."
+        }
+      ],
+      "correct": "c",
+      "explanation": "Skills resolve by name, and when names collide a personal skill takes precedence over a project skill, but only for that user. To customize a team skill for yourself without losing the team version (and without affecting anyone else), create the personal variant in `~/.claude/skills/` under a different name.\nExam tip: personal variant of a team skill → `~/.claude/skills/` with a different name, not the same name and not the repository.\nDocs: https://code.claude.com/docs/en/skills"
+    },
+    {
+      "id": "q42",
+      "task": "3.6",
+      "scenario": "ci",
+      "kind": "skills",
+      "difficulty": "standard",
+      "concept": "CI test generation avoids duplicate and low-value tests when the existing test files are in context and the project's testing standards and fixtures are documented in CLAUDE.md.",
+      "stem": "A CI step runs `claude -p` to generate tests for each module changed in a pull request; the prompt contains only the diff of the changed source files, the step gives Claude no file access beyond that diff, and the project CLAUDE.md lists only build commands. Reviewers reject about 40% of the generated tests. Half of the rejected ones repeat scenarios already covered in the module's existing test files, such as a third test for checking out an empty cart. The rest are low-value tests, such as asserting that a setter stores the value it was given, and they build test data by hand instead of using the team's shared fixtures. Which **two** changes would most effectively fix this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Include each changed module's existing test files in the context, and ask only for scenarios they do not already cover.",
+          "why": "Correct. Claude cannot avoid duplicating tests it has never seen. With the existing tests in context, it can see that the empty-cart case is covered and spend its output on the gaps."
+        },
+        {
+          "id": "b",
+          "text": "Limit generation to at most three tests per module so that reviewers have less low-value output to reject.",
+          "why": "This shrinks the volume but not the problem. Claude still cannot see which scenarios exist or what the team considers valuable, so many of the three can still be duplicates or setter checks."
+        },
+        {
+          "id": "c",
+          "text": "Run a second Claude instance that deletes any generated test whose name matches the name of an existing test.",
+          "why": "Duplicated scenarios rarely have identical names, so name matching misses most repeats, and it does nothing for the low-value tests or the hand-built data."
+        },
+        {
+          "id": "d",
+          "text": "Switch the test-generation step to the most capable model available so it can better judge which tests are worth writing.",
+          "why": "A stronger model still lacks the two missing inputs: the existing tests and the team's definition of a valuable test. Without them it can only guess."
+        },
+        {
+          "id": "e",
+          "text": "Document the testing standards, what makes a test valuable, and the available fixtures in the project CLAUDE.md.",
+          "why": "Correct. CLAUDE.md gives CI-invoked Claude Code the project context it otherwise lacks, so it can skip trivial tests and build data with the shared fixtures."
+        }
+      ],
+      "correct": [
+        "a",
+        "e"
+      ],
+      "explanation": "Test generation in CI improves when Claude has the context a human tester would have: the existing tests (so it does not suggest scenarios already covered) and the team's standards for valuable tests and available fixtures, documented in the project CLAUDE.md. Limiting output, filtering by name or upgrading the model leave that context missing.\nExam tip: generated tests duplicate existing ones or ignore team fixtures → put existing test files in context + document testing standards and fixtures in CLAUDE.md.\nDocs: https://code.claude.com/docs/en/headless"
     }
   ]
 }

@@ -1,2 +1,40 @@
 # anthropic-ccarf-practice
-Unofficial practice questions to help you prepare for Anthropic’s Claude Certified Architect – Foundations (CCA-F) exam.
+Unofficial practice questions to help you prepare for Anthropic’s Claude Certified Architect – Foundations (CCAR-F) exam.
+
+## Domain 3 pilot
+
+The [POC delivery checklist](plans/poc-delivery.md) orders the tasks from the local demo through the online Domain 3 pilot.
+
+**Claude Exam Practice** is the working name. The [local demo](specs/domain3-prototype-slice.md) implements the Domain 3 learning loop. The [requirements](game/Requirements.md) and [confirmed interview decisions](game/requirements-interview.md) define the larger pilot.
+
+The product will offer free Practice Questions across all five domains and three manually authored free challenges across the site. Some domains will have questions only. Hero’s Expansion Pack is planned for a later release and will include Additional Challenges, the full Exam Simulator, and the User Prep Report for a one-time payment of €14.99. A condensed exam cheat sheet will cover tips and common traps. Its access tier is still open.
+
+The Domain 3 pilot offers untimed **Practice Questions** and **Challenges**, with a fresh random draw of two questions per objective from the full bank on each practice run. Inbox and Archive progress last only while the page is open. Exam Simulator is unavailable at launch.
+
+The local site publishes 60 fixed practice questions, 12 per domain. The [prototype manifest](site/content/prototype.json) selects the Domain 3 questions and two challenges. Open any domain from Inside the exam or the exam overview. Practice gives immediate explanations, a score by objective, and a fresh retake. The [shared challenge inbox](specs/unified-challenge-inbox.md) includes Leo’s instruction-scope case and [Elena’s CI review](specs/buried-review.md). Open either message, investigate, try a fix, and revisit the resolved case in Archive. Home opens the inbox with all cases. Domain pages preselect their domain in the mailbox filter. Leaving an unfinished activity discards the attempt. Reloading clears the visit.
+
+## Local setup
+
+Run from the repository root with Node.js 22.13 or later.
+
+```sh
+npm --prefix site start
+npm --prefix site test
+```
+
+Open [the local site](http://127.0.0.1:4173). To prepare a static copy, run `npm --prefix site run build` and serve `site/dist/` over HTTP. Run the build again after source or content edits. `site/dist/` is generated output.
+
+- Rename the site in [site/src/site.ts](site/src/site.ts). The browser title and wordmark use that value.
+- The [prototype content contract](specs/domain3-prototype-slice.md#d04-prototype-content-contract) describes how to publish an incident and how the build validates its references and recovery paths.
+- The [challenge authoring contract](specs/challenge-authoring-schema.md) describes the live workflow, links to the v1 JSON Schema and identifies reusable scenes for new scenarios.
+- Edit the inbox order in the [publication manifest](site/content/prototype.json) or edit individual incidents in [site/content/scenarios](site/content/scenarios). Open an incident directly using `#challenges/<scenario-id>`.
+- Edit questions in the [Domain 3 bank](v1.0-july2026/practice-questions/domain3-questions.json) or the [bank for Domains 1, 2, 4, and 5](v1.0-july2026/practice-questions/ccarf-questions-d1-d2-d4-d5.json). Preserve stable question IDs.
+- The [supplied set](v1.0-july2026/practice-questions/ccarf-questions-all-domains.json) uses the attachment’s IDs. The [published snapshot](v1.0-july2026/practice-questions/ccarf-questions-published.json) uses the site’s IDs, which are scoped to each domain.
+
+## Project references
+
+- [Saved design reference](game/design-reference.md) records the Workbench starting point and links to the editable mock and dated snapshot.
+- [Project guidance](AGENTS.md) describes the feature and verification workflow.
+- [Study modes and JSON proposal](game/study-modes-and-content.md) distinguishes proposed authoring formats from approved behavior.
+- [Rose Studio visual guide](game/visual-design.md) defines the visual direction. The demo uses the [approved character portraits](site/assets/characters/README.md) for Leo and Mara.
+- [Historical naming research](game/archive/game-title-research.md) is archived background, not active guidance.

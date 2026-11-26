@@ -1,0 +1,83 @@
+{
+  "scenes": [
+    {
+      "id": "terminal",
+      "renderer": "evidence",
+      "use": "step",
+      "fields": {
+        "prompt": "text",
+        "sessions": "boolean"
+      }
+    },
+    {
+      "id": "pr-comment",
+      "renderer": "pr-comment",
+      "use": "step",
+      "fields": {
+        "authorId": "text",
+        "speaker": "text",
+        "reviewFile": "text",
+        "portrait": "text",
+        "text": "text"
+      }
+    },
+    {
+      "id": "dialogue",
+      "renderer": "dialogue",
+      "use": "step",
+      "fields": {
+        "authorId": "text",
+        "speaker": "text",
+        "question": "text",
+        "replies": "list"
+      }
+    },
+    {
+      "id": "decision",
+      "renderer": "decision",
+      "use": "step",
+      "fields": {
+        "prompt": "text",
+        "hint": "text",
+        "options": "list"
+      }
+    },
+    {
+      "id": "commit",
+      "renderer": "commit",
+      "use": "step",
+      "fields": {
+        "subject": "text",
+        "path": "text",
+        "addedLine": "text"
+      }
+    },
+    {
+      "id": "resolution",
+      "renderer": "resolution",
+      "use": "step",
+      "fields": {
+        "debrief": "text"
+      }
+    },
+    {
+      "id": "ci-run",
+      "renderer": "file",
+      "use": "file",
+      "fields": {
+        "command": "text",
+        "exitCode": "integer",
+        "text": "text"
+      }
+    },
+    {
+      "id": "code",
+      "renderer": "file",
+      "use": "file",
+      "fields": {
+        "language": "text",
+        "text": "text"
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .first, .second, .third, .flag { animation: first-mark 8s step-end infinite }
+      .second { animation-name: second-mark }
+      .third { animation-name: third-mark }
+      .flag { animation-name: flag-row }
+      @keyframes first-mark { 0% { opacity: 0 } 14%, 100% { opacity: 1 } }
+      @keyframes second-mark { 0% { opacity: 0 } 26%, 100% { opacity: 1 } }
+      @keyframes third-mark { 0% { opacity: 0 } 38%, 100% { opacity: 1 } }
+      @keyframes flag-row { 0% { opacity: 0 } 53%, 100% { opacity: 1 } }
+    }
+  </style>
+  <!-- Clipboard with a result per objective and a review tab on the missed row. -->
+  <path fill="#b8a8b1" d="M13 11h39v48H13z"/>
+  <path fill="#ae8590" stroke="#473246" stroke-width="2" d="M10 9h39v48H10z"/>
+  <path fill="#fff8eb" d="M13 13h33v40H13z"/>
+  <path fill="#8c6e82" stroke="#473246" stroke-width="2" d="M20 8h5V5h9v3h5v6H20z"/>
+  <path fill="#f3d8cd" d="M27 7h5v2h-5zM22 11h15v1H22z"/>
+  <path fill="#735a6e" d="M17 18h17v2H17z"/>
+  <path fill="#d8c6ce" d="M17 22h24v1H17zM17 33h24v1H17zM17 42h24v1H17z"/>
+  <path fill="#856e7c" d="M26 27h14v2H26zM26 36h11v2H26zM26 46h14v2H26z"/>
+  <g fill="none" stroke-width="2">
+    <path class="first" stroke="#3b654f" d="m16 27 3 3 5-6"/>
+    <path class="second" stroke="#91464c" d="m17 34 6 6m0-6-6 6"/>
+    <path class="third" stroke="#3b654f" d="m16 46 3 3 5-6"/>
+  </g>
+  <g class="flag">
+    <path fill="#faad79" stroke="#623d49" stroke-width="2" d="m39 37 5-5h13v10H44z"/>
+    <path fill="#623d49" d="M47 35h7v2h-7z"/>
+  </g>
+</svg>

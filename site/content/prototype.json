@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "featuredCharacterIds": ["owen"],
+  "questionIds": [
+    "q31",
+    "q32",
+    "q33",
+    "q34",
+    "q35",
+    "q36",
+    "q37",
+    "q38",
+    "q39",
+    "q40",
+    "q41",
+    "q42"
+  ],
+  "scenarioIds": [
+    "works-on-my-machine",
+    "buried-in-the-build-log"
+  ]
+}

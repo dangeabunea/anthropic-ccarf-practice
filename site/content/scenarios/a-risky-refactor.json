@@ -1,0 +1,45 @@
+{
+  "id": "a-risky-refactor",
+  "domainId": 3,
+  "title": "A risky refactor",
+  "objectiveId": "3.4",
+  "minutes": 5,
+  "briefing": "The team wants to replace its order ID format. A teammate describes it as a search-and-replace, but asks you to choose how Claude should begin.",
+  "start": "investigate",
+  "steps": {
+    "investigate": {
+      "prompt": "What will you inspect before approving any edits?",
+      "actions": [
+        {
+          "label": "Read the migration ticket",
+          "reveal": "Three services consume these IDs. Existing IDs are stored externally, and the team hasn't agreed on a compatibility or rollback approach.",
+          "next": "apply-fix"
+        },
+        {
+          "label": "Open the ID formatter",
+          "reveal": "The formatter is a short function. Its size tells you little about who consumes the output.",
+          "next": "investigate"
+        }
+      ]
+    },
+    "apply-fix": {
+      "prompt": "Choose the first action for the coding session.",
+      "actions": [
+        {
+          "label": "Start in plan mode and map callers, compatibility, and rollback",
+          "reveal": "The team reviews the affected services and agrees on a migration sequence before approving edits.",
+          "next": "resolved"
+        },
+        {
+          "label": "Edit the formatter and use failing tests to find the callers",
+          "reveal": "Local tests catch one caller. They give no assurance about externally stored IDs or consumers outside the repository.",
+          "next": "apply-fix"
+        }
+      ]
+    },
+    "resolved": {
+      "outcome": "success",
+      "debrief": "The deciding factor was uncertainty about the impact. Planning first let the team resolve compatibility and rollback questions before committing to an implementation."
+    }
+  }
+}

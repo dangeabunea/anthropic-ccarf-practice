@@ -1,0 +1,977 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CCAR-F challenge v1",
+  "description": "Authoring contract for the published challenge engine. The publisher also validates graph and registry references.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor association with the versioned authoring schema."
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "domainId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "difficulty": {
+      "$ref": "#/$defs/text"
+    },
+    "objectiveIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/text"
+      },
+      "uniqueItems": true
+    },
+    "senderId": {
+      "$ref": "#/$defs/id"
+    },
+    "characterIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "minutes": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "briefing": {
+      "$ref": "#/$defs/text"
+    },
+    "dialogue": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/dialogueLine"
+      }
+    },
+    "start": {
+      "$ref": "#/$defs/id"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "terminal": {
+      "$ref": "#/$defs/workspace"
+    }
+  },
+  "required": [
+    "id",
+    "domainId",
+    "title",
+    "difficulty",
+    "objectiveIds",
+    "senderId",
+    "characterIds",
+    "minutes",
+    "briefing",
+    "start",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "steps": {
+        "contains": {
+          "$ref": "#/$defs/terminalEvidence"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "steps"
+    ]
+  },
+  "then": {
+    "required": [
+      "terminal"
+    ]
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "dialogueLine": {
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "characterId",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "excerpt": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "label",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "label",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "pullRequest": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "file": {
+          "$ref": "#/$defs/text"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "code": {
+          "$ref": "#/$defs/text"
+        },
+        "bot": {
+          "$ref": "#/$defs/text"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "message": {
+          "$ref": "#/$defs/text"
+        },
+        "reply": {
+          "$ref": "#/$defs/dialogueLine"
+        }
+      },
+      "required": [
+        "pullRequest",
+        "file",
+        "line",
+        "code",
+        "bot",
+        "severity",
+        "message",
+        "reply"
+      ],
+      "additionalProperties": false
+    },
+    "evidenceChoice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "reveal": {
+          "$ref": "#/$defs/text"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "reveal",
+        "next"
+      ],
+      "additionalProperties": false
+    },
+    "correctFix": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "consequence": {
+          "$ref": "#/$defs/text"
+        },
+        "correct": {
+          "const": true
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "consequence",
+        "correct",
+        "next"
+      ],
+      "additionalProperties": false
+    },
+    "incorrectFix": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "consequence": {
+          "$ref": "#/$defs/text"
+        },
+        "correct": {
+          "const": false
+        },
+        "retry": {
+          "$ref": "#/$defs/id"
+        },
+        "mistakeDebrief": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "consequence",
+        "correct",
+        "retry",
+        "mistakeDebrief"
+      ],
+      "additionalProperties": false
+    },
+    "proseEvidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "evidence"
+        },
+        "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "excerpts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/excerpt"
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/evidenceChoice"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "prompt",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "terminalEvidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "evidence"
+        },
+        "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "excerpts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/excerpt"
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/evidenceChoice"
+          }
+        },
+        "sceneId": {
+          "const": "terminal"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "prompt",
+        "sceneId",
+        "next"
+      ],
+      "additionalProperties": false,
+      "description": "Live entry into session inspection. next names a decision. Legacy prose options may be omitted."
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "decision"
+        },
+        "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "excerpts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/excerpt"
+          }
+        },
+        "hint": {
+          "$ref": "#/$defs/text"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/correctFix"
+              },
+              {
+                "$ref": "#/$defs/incorrectFix"
+              }
+            ]
+          },
+          "allOf": [
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "correct": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "correct"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "correct": {
+                    "const": false
+                  }
+                },
+                "required": [
+                  "correct"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "prompt",
+        "hint",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "resolution": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "resolution"
+        },
+        "debrief": {
+          "$ref": "#/$defs/text"
+        },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/reference"
+          }
+        },
+        "review": {
+          "$ref": "#/$defs/review"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "debrief",
+        "references"
+      ],
+      "additionalProperties": false
+    },
+    "step": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/proseEvidence"
+        },
+        {
+          "$ref": "#/$defs/terminalEvidence"
+        },
+        {
+          "$ref": "#/$defs/decision"
+        },
+        {
+          "$ref": "#/$defs/resolution"
+        }
+      ]
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "$ref": "#/$defs/id"
+        },
+        "memoryPath": {
+          "$ref": "#/$defs/text"
+        },
+        "excerpt": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "characterId",
+        "memoryPath",
+        "excerpt"
+      ],
+      "additionalProperties": false
+    },
+    "file": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/plainFile"
+        },
+        {
+          "$ref": "#/$defs/codeFile"
+        },
+        {
+          "$ref": "#/$defs/ciFile"
+        }
+      ]
+    },
+    "plainFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "optionId": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "path",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "codeFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "optionId": {
+          "$ref": "#/$defs/id"
+        },
+        "sceneId": {
+          "const": "code"
+        },
+        "language": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "path",
+        "text",
+        "sceneId",
+        "language"
+      ],
+      "additionalProperties": false
+    },
+    "ciFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "optionId": {
+          "$ref": "#/$defs/id"
+        },
+        "sceneId": {
+          "const": "ci-run"
+        },
+        "command": {
+          "$ref": "#/$defs/text"
+        },
+        "exitCode": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "text",
+        "sceneId",
+        "command",
+        "exitCode"
+      ],
+      "additionalProperties": false
+    },
+    "previewReply": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "response": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "previewIncorrectFix": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "consequence": {
+          "$ref": "#/$defs/text"
+        },
+        "correct": {
+          "const": false
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "consequence",
+        "correct"
+      ],
+      "additionalProperties": false
+    },
+    "workspaceTerminal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "sceneId": {
+          "const": "terminal"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        },
+        "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "sessions": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sceneId",
+        "prompt",
+        "sessions"
+      ],
+      "additionalProperties": false
+    },
+    "workspacePrComment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "sceneId": {
+          "const": "pr-comment"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        },
+        "authorId": {
+          "$ref": "#/$defs/id"
+        },
+        "speaker": {
+          "$ref": "#/$defs/text"
+        },
+        "reviewFile": {
+          "$ref": "#/$defs/text"
+        },
+        "portrait": {
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sceneId",
+        "authorId",
+        "speaker",
+        "reviewFile",
+        "portrait",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "workspaceDialogue": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "sceneId": {
+          "const": "dialogue"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        },
+        "authorId": {
+          "$ref": "#/$defs/id"
+        },
+        "speaker": {
+          "$ref": "#/$defs/text"
+        },
+        "question": {
+          "$ref": "#/$defs/text"
+        },
+        "replies": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/previewReply"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sceneId",
+        "authorId",
+        "speaker",
+        "question",
+        "replies"
+      ],
+      "additionalProperties": false
+    },
+    "workspaceDecision": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "sceneId": {
+          "const": "decision"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        },
+        "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "hint": {
+          "$ref": "#/$defs/text"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/correctFix"
+              },
+              {
+                "$ref": "#/$defs/previewIncorrectFix"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sceneId",
+        "prompt",
+        "hint",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "workspaceCommit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "sceneId": {
+          "const": "commit"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        },
+        "subject": {
+          "$ref": "#/$defs/text"
+        },
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "addedLine": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sceneId",
+        "subject",
+        "path",
+        "addedLine"
+      ],
+      "additionalProperties": false
+    },
+    "workspaceResolution": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "sceneId": {
+          "const": "resolution"
+        },
+        "next": {
+          "$ref": "#/$defs/id"
+        },
+        "debrief": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sceneId",
+        "debrief"
+      ],
+      "additionalProperties": false
+    },
+    "workspaceScene": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/workspaceTerminal"
+        },
+        {
+          "$ref": "#/$defs/workspacePrComment"
+        },
+        {
+          "$ref": "#/$defs/workspaceDialogue"
+        },
+        {
+          "$ref": "#/$defs/workspaceDecision"
+        },
+        {
+          "$ref": "#/$defs/workspaceCommit"
+        },
+        {
+          "$ref": "#/$defs/workspaceResolution"
+        }
+      ],
+      "description": "Scene payloads used in the terminal design study. The live terminal reads the inspection and commit payloads."
+    },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/text"
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/file"
+          }
+        },
+        "sessions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/session"
+          },
+          "description": "The first session opens initially. A personal file belongs to its session owner."
+        },
+        "projectInstructions": {
+          "$ref": "#/$defs/text"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/workspaceScene"
+          },
+          "allOf": [
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "sceneId": {
+                    "const": "terminal"
+                  },
+                  "sessions": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "sceneId",
+                  "sessions"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "sceneId": {
+                    "const": "commit"
+                  }
+                },
+                "required": [
+                  "sceneId"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            }
+          ]
+        },
+        "commitExplanation": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "root",
+        "files",
+        "sessions",
+        "projectInstructions",
+        "steps",
+        "commitExplanation"
+      ],
+      "additionalProperties": false,
+      "description": "Session inspection resources and design-study scenes. The published route follows the top-level steps array."
+    }
+  }
+}

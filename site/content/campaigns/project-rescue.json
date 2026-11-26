@@ -1,0 +1,6 @@
+{
+  "id": "project-rescue",
+  "title": "Domain 3 challenges",
+  "intro": "An engineering team is rolling out Claude Code. Investigate the incidents and choose what the team should change.",
+  "scenarioIds": ["works-on-my-machine", "buried-in-the-build-log", "rules-in-the-wrong-place", "a-risky-refactor"]
+}

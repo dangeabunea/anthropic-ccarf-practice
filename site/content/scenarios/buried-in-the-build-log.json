@@ -1,0 +1,168 @@
+{
+  "$schema": "../schemas/challenge-v1.schema.json",
+  "id": "buried-in-the-build-log",
+  "domainId": 3,
+  "title": "Buried in the build log",
+  "difficulty": "intermediate",
+  "objectiveIds": [
+    "3.6"
+  ],
+  "senderId": "elena",
+  "characterIds": [
+    "elena",
+    "leo",
+    "mara"
+  ],
+  "minutes": 4,
+  "briefing": "Can you look at PR #218 with me? The checkout team promised free shipping on orders of $50 or more. Our CI review caught a bug, but Leo had the diff open and still missed the finding. Here’s their exchange.",
+  "dialogue": [
+    {
+      "characterId": "leo",
+      "text": "The PR code looks legit to me. I tried a $49 cart and a $51 cart. Shipping worked the way I expected."
+    },
+    {
+      "characterId": "mara",
+      "text": "Try exactly $50. CI caught it, but I had to open the build log and read three paragraphs to find the warning. That’s an awful developer experience."
+    },
+    {
+      "characterId": "leo",
+      "text": "My run gave me a file and line number. Yours just says “the shipping helper.” Same commit."
+    },
+    {
+      "characterId": "elena",
+      "text": "Let’s open both runs. How do we get the next finding onto the line the author is reviewing?"
+    }
+  ],
+  "start": "read-logs",
+  "steps": [
+    {
+      "id": "read-logs",
+      "type": "evidence",
+      "prompt": "Compare the two reviews of commit 7ad921e.",
+      "excerpts": [
+        {
+          "label": "CI review command",
+          "text": "claude -p \"Review this diff for correctness.\" < pr.diff"
+        },
+        {
+          "label": "Run 801 · stdout excerpt",
+          "text": "src/shipping.ts:42 — an order of exactly $50 is still charged for shipping. The comparison excludes the threshold."
+        },
+        {
+          "label": "Run 802 · stdout excerpt",
+          "text": "The change looks reasonable for most carts. There’s one boundary case worth a second look.\n\nTry checking out with exactly fifty dollars of merchandise. The customer would still see a delivery fee.\n\nCheck the comparison in the shipping helper."
+        }
+      ],
+      "options": [
+        {
+          "id": "try-json",
+          "label": "Rerun with --output-format json",
+          "reveal": "The review finished. The posting step found no inline findings. Open the captured response to see what the flag changed.",
+          "next": "choose-command"
+        }
+      ]
+    },
+    {
+      "id": "choose-command",
+      "type": "decision",
+      "prompt": "Which change tells Claude Code to return findings in the format the commenter reads?",
+      "excerpts": [
+        {
+          "label": "Run 803 · review.json excerpt",
+          "text": "{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"result\": \"Check the shipping helper. Exactly $50 still incurs a delivery fee.\"\n}"
+        },
+        {
+          "label": "Review job · shell",
+          "text": "claude -p \"Review this diff for correctness.\" \\\n  --output-format json < pr.diff > review.json"
+        }
+      ],
+      "hint": "The result is already valid JSON. What tells the CLI which fields each finding needs?",
+      "options": [
+        {
+          "id": "prompt-only",
+          "label": "Keep JSON output and ask for file:line in the prompt.",
+          "correct": false,
+          "consequence": "The next result contains “src/shipping.ts:42” inside a sentence. The commenter still has no structured finding to post.",
+          "retry": "choose-command",
+          "mistakeDebrief": "A formatting request can change the wording while leaving the finding inside a text field."
+        },
+        {
+          "id": "pass-schema",
+          "label": "Keep JSON output and add --json-schema \"$(cat review.schema.json)\".",
+          "correct": true,
+          "consequence": "The review job now passes the contents of review.schema.json to Claude Code. Elena opens the draft schema before rerunning the job.",
+          "next": "complete-schema"
+        },
+        {
+          "id": "stream-events",
+          "label": "Switch the output format to stream-json and read the final event.",
+          "correct": false,
+          "consequence": "The job captures a stream of events. The review text still has no defined finding fields.",
+          "retry": "choose-command",
+          "mistakeDebrief": "Streaming controls how events arrive. The commenter needs a schema for the review itself."
+        }
+      ]
+    },
+    {
+      "id": "complete-schema",
+      "type": "decision",
+      "prompt": "Which fields should the schema require on every finding?",
+      "excerpts": [
+        {
+          "label": "review.schema.json · draft",
+          "text": "{\n  \"type\": \"object\",\n  \"required\": [\"findings\"],\n  \"properties\": {\n    \"findings\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"file\": { \"type\": \"string\", \"description\": \"Repository-relative path\" },\n          \"line\": { \"type\": \"integer\", \"minimum\": 1, \"description\": \"Line in the updated file\" },\n          \"severity\": { \"type\": \"string\", \"enum\": [\"low\", \"medium\", \"high\"] },\n          \"message\": { \"type\": \"string\" }\n        },\n        \"required\": []\n      }\n    }\n  }\n}"
+        }
+      ],
+      "hint": "What does the commenter need to locate the changed line, label the finding and explain it to Leo?",
+      "options": [
+        {
+          "id": "optional-line",
+          "label": "[\"file\", \"severity\", \"message\"]",
+          "correct": false,
+          "consequence": "A finding with a path and message passes validation without a line number. The commenter cannot attach it to the changed line.",
+          "retry": "complete-schema",
+          "mistakeDebrief": "Declaring a line property gives it a type when present. Listing it in required ensures every finding includes it."
+        },
+        {
+          "id": "no-message",
+          "label": "[\"file\", \"line\", \"severity\"]",
+          "correct": false,
+          "consequence": "The commenter receives a valid location and severity, but a finding can now arrive with no explanation for the PR author.",
+          "retry": "complete-schema",
+          "mistakeDebrief": "A line anchor and a severity label still leave the developer guessing what needs attention."
+        },
+        {
+          "id": "require-fields",
+          "label": "[\"file\", \"line\", \"severity\", \"message\"]",
+          "correct": true,
+          "consequence": "CI read one finding from structured_output.findings, matched its location to the PR diff, and posted the review.",
+          "next": "posted"
+        }
+      ]
+    },
+    {
+      "id": "posted",
+      "type": "resolution",
+      "review": {
+        "pullRequest": 218,
+        "file": "src/shipping.ts",
+        "line": 42,
+        "code": "return subtotalCents > 5000;",
+        "bot": "ci-review bot",
+        "severity": "medium",
+        "message": "An order of exactly $50 still pays for shipping because `5000 > 5000` is false. Use `>= 5000` to include the advertised cutoff.",
+        "reply": {
+          "characterId": "leo",
+          "text": "I tested either side of the cutoff and missed the cutoff itself. I’ll fix the comparison and add a $50 cart test."
+        }
+      },
+      "debrief": "Both early runs spotted the same boundary bug. JSON output wrapped the review text in a result object. Passing the schema gave CI a findings array with a location, severity and comment body for each item. CI verified the line against the diff before posting. A clean review can return an empty findings array.",
+      "references": [
+        {
+          "label": "Claude Code CLI · Get structured output",
+          "url": "https://code.claude.com/docs/en/headless#get-structured-output"
+        }
+      ]
+    }
+  ]
+}

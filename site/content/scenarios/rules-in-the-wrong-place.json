@@ -1,0 +1,50 @@
+{
+  "id": "rules-in-the-wrong-place",
+  "domainId": 3,
+  "title": "Rules in the wrong place",
+  "objectiveId": "3.3",
+  "minutes": 5,
+  "briefing": "Claude adds audit metadata to a storefront change. The requirement came from the payments team and should apply only when working on payments source files.",
+  "start": "investigate",
+  "steps": {
+    "investigate": {
+      "prompt": "What evidence would tell you why the rule reached the storefront?",
+      "actions": [
+        {
+          "label": "Open the instructions at the repository root",
+          "reveal": "The root CLAUDE.md asks for audit metadata alongside the project's shared conventions. It has no condition that limits the request to payments.",
+          "next": "apply-fix"
+        },
+        {
+          "label": "Search the storefront test failures",
+          "reveal": "A snapshot test flags the new metadata. It shows the symptom, but gives no clue about where the instruction was loaded.",
+          "next": "investigate"
+        }
+      ]
+    },
+    "apply-fix": {
+      "prompt": "Choose a change and observe what happens on the next storefront edit.",
+      "actions": [
+        {
+          "label": "Keep the root instruction and add a storefront exception",
+          "reveal": "The storefront exception addresses this edit. A change in a newly added service still receives a requirement meant for payments.",
+          "next": "apply-fix"
+        },
+        {
+          "label": "Move the requirement into a rule scoped to payments source files",
+          "reveal": "Claude encounters the rule when it works on matching payments files. The next storefront edit omits the unwanted metadata.",
+          "next": "resolved"
+        },
+        {
+          "label": "Move the requirement into a project rule with no path filter",
+          "reveal": "The instruction is easier to locate, but still reaches the whole project.",
+          "next": "apply-fix"
+        }
+      ]
+    },
+    "resolved": {
+      "outcome": "success",
+      "debrief": "A path-specific rule represents the actual boundary. It covers matching payments files and lets the repository keep genuinely shared conventions at project scope."
+    }
+  }
+}

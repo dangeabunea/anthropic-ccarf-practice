@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../site/assets/default-icon/icon-32.png"><title>Domain 3 · Three design directions</title>
+<style>
+:root{--paper:#fffcfb;--blush:#f8f3f4;--ink:#322633;--muted:#655462;--line:#e8dbe4;--plum:#78465d;--tint:#efe0eb;--orange:#e7713f;--deep:#9a3918;--peach:#fbe2d5;--terminal:#392f40;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--blush);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+.chooser{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px max(20px,calc((100vw - 1120px)/2));border-bottom:1px solid var(--line);background:var(--paper)}
+.chooser strong{margin-right:auto;white-space:nowrap}.chooser a{padding:5px 12px;border-radius:18px;color:var(--muted);text-decoration:none}.chooser a[aria-current]{background:var(--tint);color:var(--ink);font-weight:600}.chooser a:hover{text-decoration:underline}a:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
+main{max-width:1168px;margin:auto;padding:32px 24px}.frame{border:1px solid var(--line);border-radius:16px;background:var(--paper);overflow:hidden;box-shadow:0 8px 25px #32263309}
+.brandbar{display:flex;align-items:center;gap:16px;padding:12px 30px;border-bottom:2px solid var(--orange)}
+.brand-home{display:inline-flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;border-radius:6px}
+.brand-icon{display:block;flex:none;width:60px;height:60px}
+.wordmark{font-size:clamp(22px,2.5vw,36px);font-weight:650;letter-spacing:-.04em;line-height:1.12;color:var(--ink)}
+.wordmark strong{font-weight:inherit;color:var(--deep)}
+.wordmark span{white-space:nowrap}
+.crumb{margin-left:auto;color:var(--muted);font-size:14px;font-weight:400}
+.page{padding:clamp(24px,5vw,64px)}h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(36px,4.6vw,64px);line-height:1.04;letter-spacing:-.055em;font-weight:650;max-width:19ch}h2{font-size:26px;line-height:1.18;letter-spacing:-.035em}p{max-width:54ch;color:var(--muted)}.kicker,small,code{font:14px/1.5 var(--mono)}.kicker{color:var(--deep);margin-bottom:13px}.meta{margin-top:15px}.action{display:inline-block;padding:9px 18px;border-radius:99px;background:var(--plum);color:var(--paper);font-weight:600;font-size:15px}.secondary{color:var(--plum);background:var(--tint)}
+.foot{display:flex;justify-content:space-between;gap:16px;padding:13px 32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.foot b{color:var(--plum)}
+.note{margin:14px 4px;font-size:15px;max-width:84ch}.note strong{color:var(--ink)}
+article p{margin:10px 0 17px}.index{font:13px var(--mono);color:var(--deep);display:block;margin-bottom:12px}
+.bench .layout{display:block}.bench .page{padding:36px}.bench .domain h1{font-size:clamp(32px,4vw,48px)}.rows{margin-top:28px}.rows article{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;border-top:1px solid var(--line);padding:20px 0}.rows p{margin:7px 0 0}
+.desk .domain h1{max-width:25ch;font-size:clamp(34px,4vw,52px)}.spread{margin-top:28px;display:grid;grid-template-columns:1fr 1.12fr;gap:18px}.sheet,.letter{padding:25px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}.letter{border-top:4px solid var(--orange)}.sender{display:flex;gap:12px;align-items:center;margin-bottom:16px}.sender img{width:60px;height:60px;object-fit:cover;object-position:top;border-radius:8px;background:var(--peach)}.sender small,.sender b{display:block}.sheet .index{padding-bottom:14px;border-bottom:1px solid var(--line)}.subject{font-weight:650;color:var(--ink);margin-bottom:4px}.letter .excerpt{margin-top:0}
+/* Shared surfaces for the design review. */
+.chooser a[aria-current]{background:var(--plum);color:var(--paper)}
+.frame{border-color:var(--plum);box-shadow:4px 5px 0 var(--tint)}
+.brandbar{background:var(--paper);color:var(--ink);flex-wrap:wrap}
+.brandbar .crumb{color:var(--muted)}
+
+
+
+
+
+
+
+
+
+
+
+
+.bench .rows{background:var(--paper);border:1px solid var(--plum);border-radius:10px;overflow:hidden;box-shadow:3px 3px 0 #cfafc1}
+.bench .rows article{padding:20px}
+.bench .rows article:first-child{border-top:5px solid var(--plum)}
+
+.desk .page>.kicker{display:table;background:var(--peach);color:var(--deep);padding:3px 9px;border-radius:2px}
+.desk .domain h1{color:var(--ink)}
+.desk .sheet,.desk .letter{box-shadow:3px 4px 0 #ddcad5}
+.desk .sheet{border-top:4px solid var(--terminal)}
+.desk .sender{margin:-25px -25px 20px;padding:12px 20px;background:var(--tint);border-bottom:1px solid var(--line)}
+.desk .letter{overflow:hidden}
+@media(max-width:760px){main{padding:16px 12px}.chooser{padding:12px}.chooser strong{width:100%}.brandbar,.foot{padding:12px 16px}.spread,.bench .layout{grid-template-columns:1fr}.rail{padding:12px 20px}.rail>*:not(.active){display:none}.bench .page{padding:24px}.rows article{grid-template-columns:1fr;gap:10px}.rows .action{justify-self:start}.crumb{font-size:12px}}
+.bench .page,.desk .page,.journey{
+  background-color:#f7eff4;
+  background-image:radial-gradient(#78465d2e .85px,transparent 1px);
+  background-size:14px 14px
+}
+.journey{padding:clamp(22px,5vw,64px)}
+.journey h1{margin-bottom:22px}
+.journey .card{padding:22px;background:var(--paper);border:1px solid var(--line);border-radius:12px;max-width:76ch}
+.journey .card p{margin:8px 0 18px}
+.entries{padding:0;list-style:none;margin:0}
+.entries li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.entries li:last-child{border:0}
+.entries small{color:var(--muted)}
+.crumb a,.entries a{color:var(--plum);text-underline-offset:3px}
+.crumb{display:flex;flex-wrap:wrap;gap:7px}
+.action{text-decoration:none}.action:hover{text-decoration:underline}
+[hidden]{display:none!important}
+.islands{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+.island{height:100%;display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto 1fr auto;gap:5px 14px;align-items:start;padding:20px 16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
+.pixel{width:72px;height:66px;grid-row:1/4;align-self:center;background:url(domain-icons.png) left center / 600% 100% no-repeat;background-position-x:calc(var(--frame) * 20%);image-rendering:pixelated}
+.island small,.island span{color:var(--muted);font-size:13px}
+.island strong{font-size:18px;line-height:1.24}
+a.island{border:2px solid var(--plum);padding:19px 15px;box-shadow:3px 3px 0 var(--tint)}
+a.island span{color:var(--plum);font-weight:650}
+a.island:hover{background:#faf4f8}
+div.island{background:#f3f2f3;border-color:#d9d7da;color:#555158}
+div.island .pixel{filter:grayscale(1)}
+div.island small,div.island span{color:#625f64}
+.avatar{image-rendering:pixelated}
+.about-link,summary,.next{border:1px solid var(--line);background:var(--paper);color:var(--plum);border-radius:20px;padding:6px 14px;text-decoration:none;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+.about-link:hover,summary:hover,.next:hover{background:var(--tint)}
+.domain article h2::before{content:"";display:inline-block;vertical-align:-4px;width:28px;height:28px;margin-right:8px;background:url(activity-icons.png) left / 200% 100%;image-rendering:pixelated}
+.domain article:nth-child(2) h2::before{background-position:right}
+.exam-paper{margin:0 auto}
+.exam-paper fieldset{padding:0;margin:0;border:0;min-width:0}
+.exam-paper legend{font-weight:600;margin-bottom:10px}
+.exam-paper .stem{white-space:pre-line;color:var(--ink);max-width:none}
+.choice{display:flex;align-items:baseline;gap:10px;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:7px;cursor:pointer;overflow-wrap:anywhere}
+.choice input{accent-color:var(--plum);flex:none}
+.choice:has(input:focus-visible),summary:focus-visible,button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.choice:has(input:checked){background:var(--tint)}
+.choice mark{background:transparent;color:inherit;font-weight:700}
+.choice.good,.choice.good:has(input:checked){background:#e9f4ed;color:#284d39;border-color:#779d84}
+.choice.bad,.choice.bad:has(input:checked){background:#fbece9;color:#842f2e;border-color:#be7772}
+.review{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.review a{color:var(--plum)}
+.apply-case{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.apply-case a{color:var(--paper)}
+.mail{max-width:76ch;display:grid;gap:10px}
+.mail details{padding:14px 18px;border-radius:10px;border:1px solid var(--line);background:var(--paper)}
+.mail summary{display:flex;align-items:center;gap:12px;list-style:none;padding:4px;background:transparent;border:0;border-radius:4px;color:var(--ink)}
+.mail summary::-webkit-details-marker{display:none}
+.avatar{width:42px;height:42px;object-fit:cover;object-position:top;background:var(--tint);border-radius:6px}
+.mail small,.mail strong{display:block;text-align:left}
+.mail small{color:var(--muted)}
+.mail .toggle{margin-left:auto;color:var(--plum);border:1px solid var(--line);border-radius:16px;padding:5px 12px;white-space:nowrap}
+.mail details[open] .toggle::after{content:"Close email"}
+.mail details:not([open]) .toggle::after{content:"Open email"}
+.mail details p{margin:16px 4px 4px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:520px){.brandbar .crumb{order:1;width:100%}.about-link{margin-left:auto}.mail summary{flex-wrap:wrap}}
+.start-case{border:0;cursor:pointer;margin:14px 4px 4px;font-family:inherit}
+.case-step{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--blush)}
+.case-step h2{font-size:21px;margin-bottom:14px}
+.case-step .clue{margin-top:8px;padding:8px 12px}
+.case-step .clue summary{font-weight:600;color:var(--plum)}
+.case-step .clue summary::before{content:"+"}
+.case-step .clue[open] summary::before{content:"−"}
+.home-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:clamp(24px,5vw,65px);align-items:center}
+.home-hero .kicker{font-weight:600}
+.home-hero h1{font-size:clamp(36px,4vw,54px);max-width:18ch;line-height:1.08;margin-bottom:16px}
+.home-hero .intro{font-size:18px;max-width:44ch;color:var(--ink)}
+.home-hero .action{margin:24px 0 9px}
+.home-hero .terms{font-size:14px;color:var(--muted)}
+.case-preview{margin:0;border:1px solid var(--plum);border-radius:12px;background:var(--paper);box-shadow:4px 5px 0 var(--tint);overflow:hidden}
+.case-preview figcaption{display:flex;align-items:center;gap:9px;padding:10px 18px;background:var(--tint);font:14px var(--mono);color:var(--ink)}
+.case-preview figcaption::before{content:"";width:22px;height:22px;background:url(activity-icons.png) right / 200% 100%;image-rendering:pixelated}
+.case-body{padding:22px}
+.case-byline{display:flex;gap:11px;align-items:center;margin-bottom:16px}
+.case-byline small{display:block;color:var(--muted)}
+.case-body blockquote{margin:10px 0 16px;color:var(--ink);font-size:17px}
+.home-scope{margin-top:14px;font-size:14px}
+.home-scope a{color:var(--plum);text-underline-offset:3px}
+.home-modes{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;padding:22px 24px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.home-modes h2{font-size:20px;margin-bottom:7px}
+.home-modes p{max-width:43ch}
+.exam-hero{align-items:start;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr)}
+.exam-hero h1{max-width:16ch}
+.exam-map{margin:0;padding:20px clamp(16px,2vw,24px);background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.exam-map h2{font-size:21px;margin-bottom:12px}
+.exam-map ol{margin:0;padding:0;list-style:none}
+.exam-map li{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:center;padding:9px 0;color:var(--muted);font-size:15px;line-height:1.35}
+.exam-map li+li{border-top:1px solid var(--line)}
+.exam-map .pixel{width:24px;height:22px;grid-row:auto;filter:grayscale(1)}
+.exam-map .available{color:var(--ink)}
+.exam-map .available .pixel{filter:none}
+.exam-map .available b{font-weight:600}
+.exam-map small{display:table;margin-top:5px;padding:3px 9px;border-radius:999px;background:var(--tint);color:var(--plum);font:600 12px/1.4 "Segoe UI",system-ui,sans-serif}
+.exam-benefits{--inset:clamp(22px,5vw,64px);margin:40px calc(-1 * var(--inset)) 0;background:var(--paper);border-block:1px solid var(--line)}
+.exam-benefits>h2{font-size:clamp(26px,3vw,36px);padding:28px var(--inset) 20px}
+.readiness-flow{padding:0 var(--inset) 12px}
+.readiness-flow section{position:relative;padding:18px 0 19px 36px;border-top:1px solid var(--line)}
+.readiness-flow header{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.readiness-flow section::before{content:"";position:absolute;left:0;top:19px;width:24px;height:24px;background:url(activity-icons.png) left / 200% 100%;image-rendering:pixelated}
+.readiness-flow section:nth-child(2)::before{background-position:right}
+.readiness-flow section:nth-child(n+3)::before{background-image:url(domain-icons.png);background-size:600% 100%;background-position:80% center;filter:grayscale(1)}
+.readiness-flow section:last-child::before{background-position:right center}
+.readiness-flow h3{font-size:20px;letter-spacing:-.025em;line-height:1.3}
+.readiness-flow small{padding:3px 9px;border-radius:999px;background:var(--tint);color:var(--plum);font:600 12px/1.4 "Segoe UI",system-ui,sans-serif}
+.readiness-flow section:nth-child(n+3) small{color:var(--muted);background:var(--blush)}
+.readiness-flow p{max-width:70ch;margin-top:5px;color:var(--muted)}
+@media(max-width:760px){.home-hero,.home-modes{grid-template-columns:1fr}.case-body{padding:18px}}
+</style>
+<nav class="chooser" aria-label="Compare design directions"><strong>Design review</strong><a href="#bench">Workbench</a><a href="#desk">Team Desk</a></nav>
+<main>
+
+<section id="bench" class="bench" aria-label="Workbench">
+<div class="frame"><div class="brandbar"><a class="brand-home" data-to="home" aria-label="Claude Exam Practice home"><img class="brand-icon" src="../site/assets/default-icon/icon-64.png" width="60" height="60" alt=""><span class="wordmark"><strong>Claude</strong> <span>Exam Practice</span></span></a><nav class="crumb" aria-label="Breadcrumb"></nav><a class="about-link" data-to="about">About me</a></div>
+<div class="layout">
+<div class="page domain"><div class="kicker">DOMAIN 3 / CCAR-F</div><h1>Claude Code Configuration &amp; Workflows</h1><p class="meta">6 objectives · 20% of the exam</p>
+<div class="rows"><article><div><h2>Practice Questions</h2><p>Two sample questions on personal and project instructions.</p></div><a class="action" data-to="practice">Try 2 sample questions →</a></article><article><div><h2>Challenges</h2><p>Investigate the issues in your team inbox.</p></div><a class="action secondary" data-to="challenges">Open inbox →</a></article></div></div></div>
+<div class="foot"><span>Unofficial CCAR-F practice · Free and untimed</span><b>Leave feedback</b></div></div>
+</section>
+<section id="desk" class="desk" aria-label="Team Desk">
+<div class="frame"><div class="brandbar"><a class="brand-home" data-to="home" aria-label="Claude Exam Practice home"><img class="brand-icon" src="../site/assets/default-icon/icon-64.png" width="60" height="60" alt=""><span class="wordmark"><strong>Claude</strong> <span>Exam Practice</span></span></a><nav class="crumb" aria-label="Breadcrumb"></nav><a class="about-link" data-to="about">About me</a></div>
+<div class="page domain"><div class="kicker">DOMAIN 3 / CCAR-F</div><h1>Claude Code Configuration &amp; Workflows</h1>
+<div class="spread"><article class="sheet"><span class="index">Practice sheet · 2 sample questions</span><h2>Practice Questions</h2><p>Compare personal and project instructions. Check your reasoning after each answer.</p><a class="action" data-to="practice">Try 2 sample questions →</a></article>
+<article class="letter"><div class="sender"><img src="../site/assets/characters/mara-base.png" alt=""><div><small>From the team inbox</small><b>Mara · Senior engineer</b></div></div><h2>Challenges</h2><p class="subject">Works on my machine</p><p class="excerpt">Same commit, different behavior. Why do my sessions follow our test conventions while Leo’s ignore them?</p><a class="action secondary" data-to="challenges">Open inbox →</a></article></div></div>
+<div class="foot"><span>Unofficial CCAR-F practice · Free and untimed</span><b>Leave feedback</b></div></div>
+</section>
+</main>
+<template id="view-exam-home">
+  <div class="home-hero exam-hero">
+    <header>
+      <p class="kicker">Unofficial exam practice</p>
+      <h1>Practice for the CCAR-F exam.</h1>
+      <p class="intro">The Claude Certified Architect – Foundations exam covers five domains. Start with Domain 3: answer a question about Claude Code, then investigate how a team’s configuration behaves in practice.</p>
+      <a class="action" data-to="exam">View exam overview →</a>
+      <p class="terms">Free · Untimed · No account required</p>
+    </header>
+    <aside class="exam-map" aria-label="Exam domains and current coverage">
+      <h2>Inside the exam</h2>
+      <ol>
+        <li><i class="pixel" aria-hidden="true" style="--frame:0"></i>Agentic Architecture &amp; Orchestration</li>
+        <li><i class="pixel" aria-hidden="true" style="--frame:1"></i>Tool Design &amp; MCP Integration</li>
+        <li class="available"><i class="pixel" aria-hidden="true" style="--frame:2"></i><span><b>Claude Code Configuration &amp; Workflows</b><small>Domain 3 · Practice available</small></span></li>
+        <li><i class="pixel" aria-hidden="true" style="--frame:3"></i>Prompt Engineering &amp; Structured Output</li>
+        <li><i class="pixel" aria-hidden="true" style="--frame:4"></i>Context Management &amp; Reliability</li>
+      </ol>
+    </aside>
+  </div>
+  <section class="exam-benefits">
+    <h2>How to gauge your exam readiness</h2>
+    <div class="readiness-flow">
+      <section><header><h3>Practice questions by domain</h3><small>Domain 3 available</small></header><p>Where should a team commit its <code>CLAUDE.md</code>? Choose an answer, read why it works or fails, and check the rule in the Claude Code docs.</p></section>
+      <section><header><h3>Hands-on challenges</h3><small>Domain 3 available</small></header><p>Mara and Leo checked out the same commit. Only Mara’s session follows the team’s test conventions. Read her email and choose what to inspect first.</p></section>
+      <section><header><h3>Progress by objective</h3><small>Planned</small></header><p>See which objectives you missed in a run and revisit the explanations before your next attempt.</p></section>
+      <section><header><h3>Full exam simulation</h3><small>Planned</small></header><p>Once all five domains have practice material, try a timed run across the whole exam.</p></section>
+    </div>
+  </section>
+  <p class="home-scope">Current practice covers Domain 3 of the <a href="../v1.0-july2026/exam-guide.pdf">July 2026 exam guide (v1.0)</a>.</p>
+</template>
+<template id="view-home">
+  <div class="home-hero">
+    <header>
+      <p class="kicker">Unofficial CCAR-F exam practice</p>
+      <h1>Practice the decisions behind Claude Code workflows.</h1>
+      <p class="intro">Study Domain 3 of the Claude Certified Architect – Foundations exam. Test your reasoning on a configuration question, or investigate a problem from a teammate’s inbox.</p>
+      <a class="action" data-to="exam">Explore the CCAR-F overview →</a>
+      <p class="terms">Free · Untimed · No account required</p>
+    </header>
+    <figure class="case-preview">
+      <figcaption>Sample challenge · Team inbox</figcaption>
+      <div class="case-body">
+        <div class="case-byline"><img class="avatar" src="../site/assets/characters/mara-base.png" alt=""><div><b>Mara</b><small>Senior engineer</small></div></div>
+        <h2>Works on my machine</h2>
+        <blockquote>Leo and I are on the same commit. My Claude sessions follow our test conventions, but his keep ignoring them. Can you find where those instructions are coming from?</blockquote>
+      </div>
+    </figure>
+  </div>
+  <div class="home-modes">
+    <section><h2>Practice Questions</h2><p>Choose an answer, see why it works or fails, and follow the explanation back to the Claude Code documentation.</p></section>
+    <section><h2>Challenges</h2><p>Open a teammate’s message and decide what to inspect. Each clue shows what your investigation uncovered.</p></section>
+  </div>
+  <p class="home-scope">Practice coverage follows the <a href="../v1.0-july2026/exam-guide.pdf">July 2026 exam guide (v1.0)</a>.</p>
+</template>
+<template id="view-exam"><h1>CCAR-F overview</h1><ul class="islands"><li><div class="island"><i class="pixel" aria-hidden="true" style="--frame:0"></i><small>Domain 1</small><strong>Agentic Architecture &amp; Orchestration</strong><span>Unavailable</span></div></li>
+<li><div class="island"><i class="pixel" aria-hidden="true" style="--frame:1"></i><small>Domain 2</small><strong>Tool Design &amp; MCP Integration</strong><span>Unavailable</span></div></li>
+<li><a class="island" data-to="domain"><i class="pixel" aria-hidden="true" style="--frame:2"></i><small>Domain 3</small><strong>Claude Code Configuration &amp; Workflows</strong><span>Free · Open domain →</span></a></li>
+<li><div class="island"><i class="pixel" aria-hidden="true" style="--frame:3"></i><small>Domain 4</small><strong>Prompt Engineering &amp; Structured Output</strong><span>Unavailable</span></div></li>
+<li><div class="island"><i class="pixel" aria-hidden="true" style="--frame:4"></i><small>Domain 5</small><strong>Context Management &amp; Reliability</strong><span>Unavailable</span></div></li>
+<li><div class="island"><i class="pixel" aria-hidden="true" style="--frame:5"></i><small>Full exam</small><strong>Exam Simulator</strong><span>Unavailable</span></div></li></ul></template>
+<template id="view-practice"><h1>Practice Questions</h1><article class="card exam-paper" data-required="1" ><small>Preview question 1 of 2 · Objective 3.1</small><p class="stem">Your team&#x27;s Spring Boot conventions (constructor injection only, SLF4J for logging, records for DTOs) were written months ago by the tech lead, and Claude follows them in the tech lead&#x27;s sessions. A developer who joined this week clones the repository, and in their sessions Claude uses field injection and <code>System.out.println</code>. The tech lead confirms the conventions are stored in <code>~/.claude/CLAUDE.md</code> on their own machine. What should you do?</p><fieldset><legend>Select one answer</legend><label class="choice"><input type="radio" name="q0" data-correct="true"><span>Move the conventions to the project <code>CLAUDE.md</code> and commit it to the repository. <mark></mark></span><template>Correct. <code>~/.claude/CLAUDE.md</code> is user-level: it applies only to the person whose machine it is on, and it never goes through version control. A project-level <code>CLAUDE.md</code> (at the repo root or in <code>.claude/CLAUDE.md</code>) is committed, so every teammate gets it on clone and pull.</template></label><label class="choice"><input type="radio" name="q0" data-correct="false"><span>Send the new developer a copy of the file to place in their own <code>~/.claude/CLAUDE.md</code>. <mark></mark></span><template>This fixes one person for today. It is still user-level and still outside version control, so every developer ends up with a private copy that drifts, and the next new hire hits the same problem.</template></label><label class="choice"><input type="radio" name="q0" data-correct="false"><span>Put the conventions in a <code>CLAUDE.local.md</code> file at the repository root. <mark></mark></span><template><code>CLAUDE.local.md</code> holds personal, project-specific preferences and is meant to be gitignored. It has the same sharing problem as the user-level file, just scoped to one project.</template></label><label class="choice"><input type="radio" name="q0" data-correct="false"><span>Have the new developer run <code>/init</code> so Claude generates the conventions for them. <mark></mark></span><template><code>/init</code> drafts a CLAUDE.md by analyzing the codebase. It can&#x27;t recover conventions that exist only in someone&#x27;s home directory, so at best you get a guessed approximation of the agreed standards.</template></label></fieldset><div class="review" hidden><strong class="verdict"></strong><div class="reasons"></div><p>When one developer gets an instruction and another doesn&#x27;t, first check which level of the hierarchy holds it. Shared team standards must live at project level, under version control.</p><a href="https://code.claude.com/docs/en/memory">Read the Claude Code documentation</a></div><p><button type="button" class="next" hidden>Next question →</button></p></article><article class="card exam-paper" data-required="2" hidden><small>Preview question 2 of 2 · Objective 3.1</small><p class="stem">Your ATC monorepo has these memory files:
+- The root <code>CLAUDE.md</code>, which contains <code>@docs/standards/java-api.md</code>
+- <code>backend/detection/CLAUDE.md</code>, which contains <code>@../../docs/standards/kafka-messaging.md</code>
+- Your own <code>~/.claude/CLAUDE.md</code>, with your personal preferences
+You start Claude Code from the repository root and ask it to fix a layout bug in <code>web-app/src/app/alerts/alert-list.component.ts</code>. During the session, Claude reads and edits files under <code>web-app/</code> only. Which two statements about this session&#x27;s context are true? Choose two.</p><fieldset><legend>Select two answers. Your second selection submits both.</legend><label class="choice"><input type="checkbox" name="q1" data-correct="false"><span>Your <code>~/.claude/CLAUDE.md</code> is skipped, because the project-level <code>CLAUDE.md</code> at the repository root replaces it. <mark></mark></span><template>User-level and project-level files don&#x27;t replace each other. Claude Code concatenates every discovered <code>CLAUDE.md</code> into context, so your personal file loads alongside the project one.</template></label><label class="choice"><input type="checkbox" name="q1" data-correct="true"><span><code>docs/standards/java-api.md</code> is in context from launch, because it loads together with the root <code>CLAUDE.md</code> that imports it. <mark></mark></span><template>Correct. An <code>@path</code> import is expanded and loaded alongside the file that references it. The root <code>CLAUDE.md</code> loads at launch, so its import does too, whether or not Claude ever touches Java code.</template></label><label class="choice"><input type="checkbox" name="q1" data-correct="false"><span><code>docs/standards/java-api.md</code> stays out of context until Claude opens a Java file, because imports are expanded only when needed. <mark></mark></span><template>Imports organize a file but don&#x27;t defer it. The docs say they don&#x27;t reduce context cost, because imported files load together with the <code>CLAUDE.md</code> that imports them. Deferred loading is what path-scoped rules and subdirectory <code>CLAUDE.md</code> files are for.</template></label><label class="choice"><input type="checkbox" name="q1" data-correct="false"><span>When <code>backend/detection/CLAUDE.md</code> loads, its <code>../../</code> import resolves from the launch directory, so it points outside the repository. <mark></mark></span><template>Relative import paths resolve from the file that contains the import, not from the working directory. From <code>backend/detection/</code>, <code>../../docs/standards/kafka-messaging.md</code> points at the repository&#x27;s <code>docs/</code> folder as intended.</template></label><label class="choice"><input type="checkbox" name="q1" data-correct="true"><span><code>docs/standards/kafka-messaging.md</code> stays out of context, because the file that imports it loads only when Claude works in <code>backend/detection/</code>. <mark></mark></span><template>Correct. A <code>CLAUDE.md</code> in a subdirectory of the launch directory loads on demand, once Claude reads, writes, or edits a file in that subdirectory, and its imports load with it. Claude stayed in <code>web-app/</code>, so neither the detection file nor its Kafka import entered context.</template></label></fieldset><div class="review" hidden><strong class="verdict"></strong><div class="reasons"></div><p>At launch, Claude Code loads the <code>CLAUDE.md</code> files at and above the launch directory, plus everything they import. A subdirectory <code>CLAUDE.md</code> and its imports wait until Claude works with a file in that subdirectory.</p><a href="https://code.claude.com/docs/en/memory">Read the Claude Code documentation</a><div class="apply-case"><p>Use the same rule to investigate why Leo’s sessions ignore the team’s instructions.</p><a class="action" data-to="challenges/works-on-my-machine">Investigate Mara’s case →</a></div></div><p><button type="button" class="next" hidden>Retry these questions</button></p></article></template>
+<template id="view-challenges"><h1>Challenge inbox</h1><div class="mail"><details data-case="works-on-my-machine"><summary><img class="avatar" alt="" src="../site/assets/characters/mara-base.png"><span><small>Mara · <span class="read-state">New</span></small><strong>Works on my machine</strong></span><span class="toggle" aria-hidden="true"></span></summary><p>Leo and I are on the same commit. My Claude sessions follow our test conventions, but his keep ignoring them. Can you find where those instructions are coming from?</p><button type="button" class="action start-case">Start investigation</button><section class="case-step" hidden><h2 tabindex="-1">Where do you look for the source of the difference?</h2><details class="clue"><summary>Open the latest CI log</summary><p>All 84 tests passed. The log confirms the code builds, but it has no information about the instructions loaded by either developer.</p></details><details class="clue"><summary>Compare the instructions in both sessions</summary><p>Mara loads her personal ~/.claude/CLAUDE.md with the test conventions. Leo’s user instructions have no equivalent. The repository contains neither copy.</p></details></section></details><details><summary><img class="avatar" alt="" src="../site/assets/characters/elena-base.png"><span><small>Elena · <span class="read-state">New</span></small><strong>Rules in the wrong place</strong></span><span class="toggle" aria-hidden="true"></span></summary><p>A storefront change picked up audit metadata that belongs to payments. Can you trace which instructions Claude used and narrow their scope?</p><button type="button" class="action start-case">Start investigation</button><section class="case-step" hidden><h2 tabindex="-1">What evidence would tell you why the rule reached the storefront?</h2><details class="clue"><summary>Open the instructions at the repository root</summary><p>The root CLAUDE.md asks for audit metadata alongside the project&#x27;s shared conventions. It has no condition that limits the request to payments.</p></details><details class="clue"><summary>Search the storefront test failures</summary><p>A snapshot test flags the new metadata. It shows the symptom, but gives no clue about where the instruction was loaded.</p></details></section></details><details><summary><img class="avatar" alt="" src="../site/assets/characters/owen-base.png"><span><small>Owen · <span class="read-state">New</span></small><strong>A risky refactor</strong></span><span class="toggle" aria-hidden="true"></span></summary><p>We need to replace the order ID format. It sounds like a search-and-replace, but several services use those IDs. How should we ask Claude to begin?</p><button type="button" class="action start-case">Start investigation</button><section class="case-step" hidden><h2 tabindex="-1">What will you inspect before approving any edits?</h2><details class="clue"><summary>Read the migration ticket</summary><p>Three services consume these IDs. Existing IDs are stored externally, and the team hasn&#x27;t agreed on a compatibility or rollback approach.</p></details><details class="clue"><summary>Open the ID formatter</summary><p>The formatter is a short function. Its size tells you little about who consumes the output.</p></details></section></details></div></template>
+<template id="view-about"><h1>About me</h1><div class="card"><p>Author bio coming soon.</p></div></template>
+<script>
+const labels = {home:"Home", exam:"CCAR-F", domain:"Domain 3", practice:"Practice Questions", challenges:"Challenges", about:"About me"};
+const designs = Array.from(document.querySelectorAll("main > section"));
+const tabs = Array.from(document.querySelectorAll(".chooser a"));
+function render() {
+  const [designId, pageId, caseId] = location.hash.slice(1).split("/");
+  const design = designs.find(section => section.id === designId) || designs[0];
+  const page = Object.hasOwn(labels, pageId) ? pageId : designId ? "domain" : "home";
+  const route = (target, view = design.id) => "#" + view + "/" + target;
+  designs.forEach(section => section.hidden = section !== design);
+  tabs.forEach((tab, index) => {
+    tab.href = route(page, designs[index].id);
+    if (designs[index] === design) tab.setAttribute("aria-current","page");
+    else tab.removeAttribute("aria-current");
+  });
+  const domain = design.querySelector(".domain");
+  domain.hidden = page !== "domain";
+  design.querySelector(".journey")?.remove();
+  if (page !== "domain") {
+    const panel = document.createElement("div");
+    panel.className = "journey";
+    const template = page === "home" && design.id === "bench" ? "exam-home" : page;
+    panel.append(document.querySelector("#view-" + template).content.cloneNode(true));
+    design.querySelector(".foot").before(panel);
+    if (page === "challenges") setupInbox(panel, caseId);
+  }
+  design.querySelectorAll("[data-to]").forEach(link => link.href = route(link.dataset.to));
+  const crumb = design.querySelector(".crumb");
+  crumb.replaceChildren();
+  const trail = page === "about" ? ["home"] : ["home","exam","domain"];
+  if (!trail.includes(page)) trail.push(page);
+  for (const step of trail) {
+    if (crumb.childNodes.length) crumb.append(" / ");
+    const current = step === page;
+    const item = document.createElement(current ? "span" : "a");
+    item.textContent = labels[step];
+    if (current) item.setAttribute("aria-current","page");
+    else item.href = route(step);
+    crumb.append(item);
+    if (current) break;
+  }
+  document.title = labels[page] + " · Claude Exam Practice";
+}
+const readMessages = new Set();
+function setupInbox(panel, caseId) {
+  for (const message of panel.querySelectorAll(".mail > details")) {
+    const start = message.querySelector(".start-case");
+    start.addEventListener("click", () => {
+      const step = message.querySelector(".case-step");
+      step.hidden = false;
+      start.hidden = true;
+      step.querySelector("h2").focus();
+    });
+    const subject = message.querySelector("strong").textContent;
+    const state = message.querySelector(".read-state");
+    if (caseId && message.dataset.case === caseId) {
+      message.open = true;
+      readMessages.add(subject);
+    }
+    if (readMessages.has(subject)) state.textContent = "Read";
+    message.addEventListener("toggle", () => {
+      if (message.open) {
+        readMessages.add(subject);
+        state.textContent = "Read";
+      }
+    });
+  }
+}
+document.addEventListener("change", event => {
+  const paper = event.target.closest(".exam-paper");
+  if (!paper) return;
+  const choices = Array.from(paper.querySelectorAll("input"));
+  const selected = choices.filter(input => input.checked);
+  if (selected.length !== Number(paper.dataset.required)) return;
+  const correct = selected.every(input => input.dataset.correct === "true");
+  paper.querySelector(".verdict").textContent = correct ? "Correct" : "Incorrect";
+  for (const input of choices) {
+    const right = input.dataset.correct === "true";
+    const choice = input.closest("label");
+    input.disabled = true;
+    if (!right && !input.checked) continue;
+    choice.classList.add(right ? "good" : "bad");
+    choice.querySelector("mark").textContent = right ? "Correct answer" : "Incorrect answer";
+    if (input.checked) {
+      const reason = document.createElement("p");
+      reason.append(choice.querySelector("template").content.cloneNode(true));
+      paper.querySelector(".reasons").append(reason);
+    }
+  }
+  paper.querySelector(".review").hidden = false;
+  paper.querySelector(".review").setAttribute("tabindex", "-1");
+  paper.querySelector(".review").focus();
+  paper.querySelector(".next").hidden = false;
+});
+document.addEventListener("click", event => {
+  if (!event.target.matches(".next")) return;
+  const paper = event.target.closest(".exam-paper");
+  const next = paper.nextElementSibling;
+  if (next) {
+    paper.hidden = true;
+    next.hidden = false;
+  } else render();
+  const current = document.querySelector("section:not([hidden]) .exam-paper:not([hidden])");
+  current.tabIndex = -1;
+  current.focus();
+});
+window.addEventListener("hashchange", render);
+render();
+</script>
+</html>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { validateSceneReferences } from "../scripts/scene-catalog.mjs";
 
 function read(path) {
   return readFileSync(new URL(path, import.meta.url), "utf8");
@@ -28,7 +29,55 @@ test("the approved terminal preview matches the authored scenario and its refere
     if (step.next) assert.ok(byId.has(step.next), step.next);
     if (step.reviewFile) assert.ok(paths.has(step.reviewFile), step.reviewFile);
     for (const answer of step.options ?? []) {
-      if (answer.correct) assert.equal(byId.get(answer.next)?.type, "resolution");
+      if (answer.correct) assert.equal(byId.get(answer.next)?.sceneId, "commit");
     }
   }
+});
+
+test("the case records where each scene takes place and links it to authored evidence", () => {
+  const { terminal, characterIds } = JSON.parse(read("../content/scenarios/works-on-my-machine.json"));
+  const files = new Map(terminal.files.map(file => [file.path, file]));
+  const steps = new Map(terminal.steps.map(step => [step.id, step]));
+  assert.equal(steps.get("investigate").sceneId, "terminal");
+  assert.equal(steps.get("investigate").sessions, true);
+  assert.match(terminal.commitExplanation, /personal/);
+  assert.equal(files.get("logs/ci.log").sceneId, "ci-run");
+  assert.equal(files.get("logs/ci.log").exitCode, 0);
+  const review = steps.get("review");
+  assert.equal(review.sceneId, "pr-comment");
+  assert.ok(characterIds.includes(review.authorId));
+  assert.equal(files.get(review.reviewFile).sceneId, "code");
+  assert.equal(steps.get(review.next).sceneId, "decision");
+  assert.ok(terminal.steps.every(step => step.sceneId !== "dialogue"));
+  const commitStep = steps.get("commit-convention");
+  assert.equal(steps.get(commitStep.next).sceneId, "resolution");
+  const commit = commitStep;
+  assert.equal(commit.sceneId, "commit");
+  assert.equal(commit.path, terminal.projectInstructions);
+  assert.ok(files.has(commit.path));
+  assert.ok(commit.addedLine.trim());
+});
+
+test("different cases reuse a dialogue definition and invalid scene references fail publication", () => {
+  const catalog = JSON.parse(read("../content/scene-catalog.json"));
+  const preview = read("../../game/design-snapshots/challenge-terminal.html");
+  const embedded = preview.match(/<script type="application\/json" id="scene-catalog">([\s\S]*?)<\/script>/);
+  assert.deepEqual(JSON.parse(embedded[1]), catalog);
+  const scenario = JSON.parse(read("../content/scenarios/works-on-my-machine.json"));
+  validateSceneReferences(catalog, [scenario]);
+  const question = {
+    id: "ask-reviewer", sceneId: "dialogue", authorId: "mara", speaker: "Mara",
+    question: "Which test failed in CI?",
+    replies: [{ id: "unit", label: "The unit test.", response: "Check the summary in the log." }],
+  };
+  const another = { id: "another-case", terminal: { steps: [question], files: [] } };
+  const third = {
+    id: "third-case",
+    terminal: { steps: [{ ...question, id: "ask-teammate", question: "What changed in the pull request?" }], files: [] },
+  };
+  validateSceneReferences(catalog, [scenario, another, third]);
+  delete question.replies;
+  assert.throws(() => validateSceneReferences(catalog, [another]), /ask-reviewer.*replies/);
+  question.sceneId = "missing";
+  assert.throws(() => validateSceneReferences(catalog, [another]), /ask-reviewer.*missing/);
 });
