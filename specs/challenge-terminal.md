@@ -16,11 +16,11 @@ Claude Code slash commands use a chevron. Shell reads use a dollar prompt. The d
 
 ## Authoring contract
 
-A scenario’s top-level `start` and `steps` define the published route. An evidence step selects the interactive renderer with `sceneId: "terminal"` and gives the next decision’s stable ID in `next`. In v2 the step owns its title, prompt, root and sessions. Each session lists its loaded files in display order with a scope label. Bind a shared file by ID or supply its path and contents inline. The first session opens initially.
+A scenario’s top-level `start` and `steps` define the published route. A terminal workflow step gives the next decision’s stable ID in `next`. Its terminal section owns the title, prompt, root and sessions. Each session lists its loaded files in display order with a scope label. Bind a shared file by ID or supply its path and contents inline. The first session opens initially.
 
 The resolution owns a commit resource pointing to the shared starting file, the added convention and its explanation. The decision owns answer labels, consequences, retry, hints and mistake debriefs.
 
-The [shared scene catalog](../site/content/scene-catalog.json) defines reusable scene IDs, renderers and required fields. Each [scenario](../site/content/scenarios/works-on-my-machine.json) supplies its own evidence. The [standalone design study](../game/design-snapshots/challenge-terminal.html) and [fixture](../game/design-snapshots/challenge-terminal.json) also illustrate repository browsing, a PR comment and a commit. Its step carousel belongs to the study. The [published navigation decision](challenge-step-navigation.md) governs the site.
+The [live section architecture](challenge-scene-rendering.md) defines shared composition. The [preview scene catalog](../site/content/scene-catalog.json) defines preview interaction IDs and required fields. Each [scenario](../site/content/scenarios/works-on-my-machine.json) supplies its own evidence. The [standalone design study](../game/design-snapshots/challenge-terminal.html) and [fixture](../game/design-snapshots/challenge-terminal.json) also illustrate repository browsing, a PR comment and a commit. Its step carousel belongs to the study. The [published navigation decision](challenge-step-navigation.md) governs the site.
 
 ## Dependencies
 

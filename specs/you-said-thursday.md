@@ -1,9 +1,9 @@
 # You said Thursday
 
-This fictional Harbor Mobile Helpbox incident is an untimed Domain 5 challenge with an estimated play time of seven minutes. Part 1 assesses preserving conversation context under task statement 5.1. Part 2 assesses routing and ambiguity resolution under task statement 5.2. The objectives appear on PDF pages 19–21 of the [July 2026 exam guide](../v1.0-july2026/exam-guide.pdf#page=19). The case uses the shared [challenge inbox](unified-challenge-inbox.md) and [v2 authoring contract](challenge-authoring-schema.md). The [product requirements](../game/Requirements.md) govern release-tier selection.
+This fictional Harbor Mobile Helpbox incident is an untimed Domain 5 challenge with an estimated play time of seven minutes. Part 1 assesses preserving conversation context under task statement 5.1. Part 2 assesses routing and ambiguity resolution under task statement 5.2. The objectives appear on PDF pages 19–21 of the [July 2026 exam guide](../v1.0-july2026/exam-guide.pdf#page=19). The case uses the shared [challenge inbox](unified-challenge-inbox.md) and [v3 authoring contract](challenge-authoring-schema.md). The [product requirements](../game/Requirements.md) govern release-tier selection.
 
 ```text
-you-said-thursday  schemaVersion=2  domainId=5  objectiveIds=[5.1, 5.2]
+you-said-thursday  schemaVersion=3  domainId=5  objectiveIds=[5.1, 5.2]
 ├─ senderId=owen, characterIds=[owen, leo], briefing, dialogue
 ├─ resources.files[routing-instructions] → routing.md
 ├─ start → incident
@@ -24,9 +24,9 @@ you-said-thursday  schemaVersion=2  domainId=5  objectiveIds=[5.1, 5.2]
    │     options[run-context-replay].next → route-support
    ├─ route-support  decision
    │  ├─ title, Fix routing in Harbor Mobile Helpbox
-   │  ├─ sections[0] dialogue, Leo introduces routing QA
-   │  ├─ sections[1] excerpt (document), current rules
-   │  ├─ sections[2–5] excerpts (prose), observed and expected action in each case
+   │  ├─ sections[1] dialogue, Leo introduces routing QA
+   │  ├─ sections[2] excerpt (document), current rules
+   │  ├─ sections[3–6] qa-case, conditions and expected and actual actions
    │  ├─ prompt, hint
    │  ├─ options[sentiment|complexity].retry → route-support
    │  └─ options[explicit-criteria].next → replay

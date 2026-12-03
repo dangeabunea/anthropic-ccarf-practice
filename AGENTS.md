@@ -51,21 +51,21 @@ Use the [ccar-exam-challenge skill](.agents/skills/ccar-exam-challenge/SKILL.md)
   by stable ID or scoped path. For a new case, start from the smallest published
   example that uses the needed interactions and register it in the publication
   manifest when ready.
-- Reuse scene types from the [scene catalog](site/content/scene-catalog.json).
+- Follow the [challenge rendering architecture](specs/challenge-scene-rendering.md).
+  Compose each scene with ordered section types from the authoring schema.
+  The workflow engine owns progression, retries and attempt state. One shared
+  scene renderer dispatches each section to its renderer. Keep scenario IDs,
+  character names, literal evidence and case-specific order in authored data.
   Check the [live terminal contract](specs/challenge-terminal.md) before using
-  a scene from a design preview. The workflow engine owns progression, retries
-  and attempt state. A shared renderer takes the scene, its resolved resources
-  and current state, presents the interaction and reports learner actions back
-  to the engine. Dispatch by supported scene type. Keep scenario IDs, character
-  names, literal evidence and case-specific step order out of renderer logic.
+  interactions from a design preview.
 - A scenario using supported interactions should ship through content changes
   alone. When a new interaction needs code, define its JSON contract, implement
   the shared behavior once, and test the same renderer with different authored
   data. Verify the published route through to resolution.
-- Use the [v2 scenario schema](site/content/schemas/challenge-v2.schema.json)
+- Use the [v3 scenario schema](site/content/schemas/challenge-v3.schema.json)
   and [authoring contract](specs/challenge-authoring-schema.md) when authoring
   or extending a live challenge. Associate new scenario files with the schema
-  for editor completion. The publisher validates v2 cases against this schema.
+  for editor completion. The publisher validates v3 cases against this schema.
   Keep scene field definitions in one place so the editor and build agree. Extend the existing
   [publication checks](site/scripts/publish.mjs) for relationships across the
   data, including unique IDs, valid resource and transition targets, reachable

@@ -14,4 +14,4 @@ Sales asks Owen to help a customer whose clerks spent 24 hours retyping rejected
 - The learner compares the supplier text with the populated due date and PO. The customer requires explicit keys. Required nullable fields preserve absence, and the extractor copies printed payment terms.
 - Replaying the corrected invoice shows a null printed date, a separately calculated November 4 date and a hold pending the purchasing team’s PO. Each incorrect choice offers a consequence, a hint and a retry.
 
-All three decisions assess task 4.3 on page 17 of the [July 2026 exam guide](../v1.0-july2026/exam-guide.pdf). Use the existing [v2 authoring contract](challenge-authoring-schema.md) and [shared inbox](unified-challenge-inbox.md). The case is part of the local prototype described in the [product requirements](../game/Requirements.md).
+All three decisions assess task 4.3 on page 17 of the [July 2026 exam guide](../v1.0-july2026/exam-guide.pdf). Use the existing [v3 authoring contract](challenge-authoring-schema.md) and [shared inbox](unified-challenge-inbox.md). The case is part of the local prototype described in the [product requirements](../game/Requirements.md).

@@ -1,6 +1,6 @@
 {
-  "$schema": "../schemas/challenge-v2.schema.json",
-  "schemaVersion": 2,
+  "$schema": "../schemas/challenge-v3.schema.json",
+  "schemaVersion": 3,
   "id": "works-on-my-machine",
   "domainId": 3,
   "title": "Works on my machine",
@@ -14,7 +14,6 @@
     "mara"
   ],
   "minutes": 4,
-  "briefing": "Mara and I are working on separate branches of `cart-api`. We each worked with Claude Code on a different feature in `total()`, the function that calculates the total cost of a purchase. Mara added cart discounts, and I added rounding to the nearest cent. Claude generated the unit tests for both features. On my branch, it put the rounding test in `tests/total.test.ts`. In review, Mara asked me to move it beside `src/total.ts`, where the team keeps unit tests. Her branch already follows that layout. Can you find out what guidance our two sessions received?",
   "start": "investigate",
   "resources": {
     "files": {
@@ -27,93 +26,130 @@
   "steps": [
     {
       "id": "investigate",
-      "type": "evidence",
-      "prompt": "Run /context in Leo’s session and inspect its instruction files. Switch to Mara’s session to see what changed.",
-      "sceneId": "terminal",
+      "type": "terminal",
       "next": "apply-fix",
-      "title": "Inspect the two sessions",
-      "resources": {
-        "root": "cart-api",
-        "sessions": [
-          {
-            "characterId": "leo",
-            "files": [
+      "sections": [
+        {
+          "type": "terminal",
+          "title": "Inspect the two sessions",
+          "prompt": "Run /context in Leo’s session and inspect its instruction files. Switch to Mara’s session to see what changed.",
+          "resources": {
+            "root": "cart-api",
+            "sessions": [
               {
-                "scope": "Project",
-                "fileId": "project-guide"
+                "characterId": "leo",
+                "files": [
+                  {
+                    "scope": "Project",
+                    "fileId": "project-guide"
+                  },
+                  {
+                    "scope": "User",
+                    "path": "~/.claude/CLAUDE.md",
+                    "text": "# Working preferences\nInclude the verification commands you ran in your handoff."
+                  }
+                ]
               },
               {
-                "scope": "User",
-                "path": "~/.claude/CLAUDE.md",
-                "text": "# Working preferences\nInclude the verification commands you ran in your handoff."
-              }
-            ]
-          },
-          {
-            "characterId": "mara",
-            "files": [
-              {
-                "scope": "Project",
-                "fileId": "project-guide"
-              },
-              {
-                "scope": "User",
-                "path": "~/.claude/CLAUDE.md",
-                "text": "# Working preferences\nPlace each unit test beside its module and name it <module>.test.ts.\nKeep review summaries to one short paragraph."
+                "characterId": "mara",
+                "files": [
+                  {
+                    "scope": "Project",
+                    "fileId": "project-guide"
+                  },
+                  {
+                    "scope": "User",
+                    "path": "~/.claude/CLAUDE.md",
+                    "text": "# Working preferences\nPlace each unit test beside its module and name it <module>.test.ts.\nKeep review summaries to one short paragraph."
+                  }
+                ]
               }
             ]
           }
-        ]
-      }
+        }
+      ]
     },
     {
       "id": "apply-fix",
       "type": "decision",
-      "prompt": "Leo can move this test in his PR. What should the team also change so fresh cart-api sessions receive the layout convention and developers keep their own review preferences?",
+      "entryFeedback": "continue",
       "hint": "Which location will give a fresh clone the team’s layout convention while keeping Mara’s summary preference personal?",
-      "options": [
+      "sections": [
         {
-          "id": "personal-copy",
-          "label": "Add the unit-test placement convention to Leo’s personal CLAUDE.md.",
-          "correct": false,
-          "consequence": "This fixes Leo’s checkout only. A new contributor will never receive Leo’s personal file. Put the team’s placement rule in the tracked project instructions.",
-          "retry": "apply-fix",
-          "mistakeDebrief": "Copying Mara’s instructions helped Leo on his machine. A new contributor still needs a tracked copy of the layout convention."
+          "type": "question",
+          "text": "Leo can move this test in his PR. What should the team also change so fresh cart-api sessions receive the layout convention and developers keep their own review preferences?"
         },
         {
-          "id": "copy-all",
-          "label": "Append Mara’s personal instructions to the tracked project CLAUDE.md.",
-          "correct": false,
-          "consequence": "This change shares too much. Copying Mara’s whole file would make everyone write one-paragraph reviews. Share the test layout rule and keep her review preference personal.",
-          "retry": "apply-fix",
-          "mistakeDebrief": "Committing the whole file promoted a personal review preference to a team instruction."
-        },
-        {
-          "id": "project-instructions",
-          "label": "Add the unit-test placement and naming convention to the tracked project CLAUDE.md.",
-          "correct": true,
-          "consequence": "The next contributor’s checkout now includes the team’s unit-test convention.",
-          "next": "resolved"
+          "type": "choices",
+          "options": [
+            {
+              "id": "personal-copy",
+              "label": "Add the unit-test placement convention to Leo’s personal CLAUDE.md.",
+              "correct": false,
+              "consequence": "This fixes Leo’s checkout only. A new contributor will never receive Leo’s personal file. Put the team’s placement rule in the tracked project instructions.",
+              "retry": "apply-fix",
+              "mistakeDebrief": "Copying Mara’s instructions helped Leo on his machine. A new contributor still needs a tracked copy of the layout convention."
+            },
+            {
+              "id": "copy-all",
+              "label": "Append Mara’s personal instructions to the tracked project CLAUDE.md.",
+              "correct": false,
+              "consequence": "This change shares too much. Copying Mara’s whole file would make everyone write one-paragraph reviews. Share the test layout rule and keep her review preference personal.",
+              "retry": "apply-fix",
+              "mistakeDebrief": "Committing the whole file promoted a personal review preference to a team instruction."
+            },
+            {
+              "id": "project-instructions",
+              "label": "Add the unit-test placement and naming convention to the tracked project CLAUDE.md.",
+              "correct": true,
+              "consequence": "The next contributor’s checkout now includes the team’s unit-test convention.",
+              "next": "resolved"
+            }
+          ]
         }
       ]
     },
     {
       "id": "resolved",
       "type": "resolution",
-      "debrief": "Both sessions loaded the project’s test commands. The placement rule appeared only in Mara’s personal instructions, even though her review applied it to the whole team.",
-      "references": [
+      "sections": [
         {
-          "label": "How Claude remembers your project",
-          "url": "https://code.claude.com/docs/en/memory"
+          "type": "commit-preview",
+          "commit": {
+            "fileId": "project-guide",
+            "addedLine": "Place each unit test beside its module and name it <module>.test.ts.",
+            "explanation": "The tracked project file gives every contributor the same test layout and naming rule. Mara’s one-paragraph review preference stays in her personal file, and Leo keeps his own handoff instructions."
+          }
+        },
+        {
+          "type": "outcome"
+        },
+        {
+          "type": "text",
+          "heading": "Debrief",
+          "text": "Both sessions loaded the project’s test commands. The placement rule appeared only in Mara’s personal instructions, even though her review applied it to the whole team."
+        },
+        {
+          "type": "mistake-review"
+        },
+        {
+          "type": "references",
+          "references": [
+            {
+              "label": "How Claude remembers your project",
+              "url": "https://code.claude.com/docs/en/memory"
+            }
+          ]
         }
-      ],
-      "resources": {
-        "commit": {
-          "fileId": "project-guide",
-          "addedLine": "Place each unit test beside its module and name it <module>.test.ts.",
-          "explanation": "The tracked project file gives every contributor the same test layout and naming rule. Mara’s one-paragraph review preference stays in her personal file, and Leo keeps his own handoff instructions."
-        }
-      }
+      ]
     }
-  ]
+  ],
+  "briefing": {
+    "sections": [
+      {
+        "type": "text",
+        "text": "Mara and I are working on separate branches of `cart-api`. We each worked with Claude Code on a different feature in `total()`, the function that calculates the total cost of a purchase. Mara added cart discounts, and I added rounding to the nearest cent. Claude generated the unit tests for both features. On my branch, it put the rounding test in `tests/total.test.ts`. In review, Mara asked me to move it beside `src/total.ts`, where the team keeps unit tests. Her branch already follows that layout. Can you find out what guidance our two sessions received?"
+      }
+    ]
+  }
 }

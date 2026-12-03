@@ -19,6 +19,17 @@ const source = {
   characters: (await json("../assets/characters/characters.json")).characters,
 };
 
+const options = step => step.sections.at(-1).options;
+const section = (step, type) => step.sections.find(item => item.type === type);
+const terminal = scenario => section(scenario.steps[0], "terminal");
+const commit = scenario => section(scenario.steps[2], "commit-preview").commit;
+const clueStep = (id, next) => ({
+  id, type: "evidence", sections: [
+    { type: "heading", text: "Look?" },
+    { type: "choices", options: [{ id: "look", label: "Look", reveal: "Still looking.", next }] },
+  ],
+});
+
 test("publish the supplied practice sets under their own domains with stable IDs", async () => {
   const { additionalBank } = source;
   const other = { ...source.scenarios[0], domainId: 2, objectiveIds: ["2.1"] };
@@ -51,7 +62,7 @@ test("publish the approved sample in manifest order, independent of source order
   assert.equal(output.scenarios[5].senderId, "owen");
   assert.deepEqual(output.scenarios[4].objectiveIds, ["4.3"]);
   assert.equal(output.scenarios[4].senderId, "owen");
-  for (const scenario of output.scenarios) assert.equal(scenario.schemaVersion, 2, scenario.id);
+  for (const scenario of output.scenarios) assert.equal(scenario.schemaVersion, 3, scenario.id);
   assert.deepEqual(output.scenarios[3].objectiveIds, ["2.1"]);
   assert.deepEqual(output.scenarios[2].objectiveIds, ["1.1"]);
   assert.equal(output.scenarios[2].senderId, "elena");
@@ -87,29 +98,27 @@ const invalid = [
   ["missing answer option", x => x.bank.questions[0].correct = "missing"],
   ["unknown campaign incident", x => x.campaigns[0].scenarioIds.push("missing")],
   ["duplicate step", x => x.scenarios[0].steps.push(x.scenarios[0].steps[0])],
-  ["duplicate option", x => x.scenarios[0].steps[1].options.push(x.scenarios[0].steps[1].options[0])],
+  ["duplicate option", x => options(x.scenarios[0].steps[1]).push(options(x.scenarios[0].steps[1])[0])],
   ["broken transition", x => x.scenarios[0].steps[0].next = "missing"],
   ["evidence leading to a resolution without a result", x => {
     const triage = x.scenarios.find(scenario => scenario.id === "incomplete-defect-triage");
-    delete triage.steps.find(step => step.id === "review-tool-fix").options[0].reveal;
+    delete options(triage.steps.find(step => step.id === "review-tool-fix"))[0].reveal;
   }],
-  ["broken retry", x => x.scenarios[0].steps[1].options[0].retry = "resolved"],
-  ["missing mistake explanation", x => delete x.scenarios[0].steps[1].options[0].mistakeDebrief],
-  ["missing consequence", x => x.scenarios[0].steps[1].options[0].consequence = ""],
+  ["broken retry", x => options(x.scenarios[0].steps[1])[0].retry = "resolved"],
+  ["missing mistake explanation", x => delete options(x.scenarios[0].steps[1])[0].mistakeDebrief],
+  ["missing consequence", x => options(x.scenarios[0].steps[1])[0].consequence = ""],
   ["missing hint", x => delete x.scenarios[0].steps[1].hint],
   ["unreachable prose decision", x => {
     const clue = x.scenarios[0].steps[0];
-    x.scenarios[0].steps[0] = { id: clue.id, type: "evidence", prompt: "Look?", options: [
-      { id: "again", label: "Again", reveal: "Still looking.", next: clue.id },
-    ] };
+    x.scenarios[0].steps[0] = clueStep(clue.id, clue.id);
   }],
   ["trapped evidence branch", x => {
     const steps = x.scenarios[0].steps;
-    steps.push({ id: "trap", type: "evidence", prompt: "Look?", options: [{id:"look", label:"Look", reveal:"Nothing.", next:"trap"}] });
-    steps[0] = { ...steps.at(-1), id: steps[0].id };
+    steps.push(clueStep("trap", "trap"));
+    steps[0] = clueStep(steps[0].id, "trap");
   }],
-  ["missing success", x => x.scenarios[0].steps[1].options.pop()],
-  ["unofficial reference", x => x.scenarios[0].steps[2].references[0].url = "https://example.com/"],
+  ["missing success", x => options(x.scenarios[0].steps[1]).pop()],
+  ["unofficial reference", x => section(x.scenarios[0].steps[2], "references").references[0].url = "https://example.com/"],
 ];
 for (const [label, change] of invalid) {
   test(`reject ${label}`, () => {
@@ -122,12 +131,12 @@ for (const [label, change] of invalid) {
 test("publish a terminal investigation only with resolvable session, file, commit and decision references", () => {
   const input = structuredClone(source);
   const scenario = input.scenarios[0];
-  const sessions = s => s.steps[0].resources.sessions;
+  const sessions = s => terminal(s).resources.sessions;
   const cases = [
-    s => s.steps[0].sceneId = "unknown-scene",
+    s => terminal(s).type = "unknown-scene",
     s => s.steps[0].next = "missing",
-    s => s.steps[0].resources.root = "",
-    s => delete s.steps[0].resources,
+    s => terminal(s).resources.root = "",
+    s => delete terminal(s).resources,
     s => sessions(s).splice(0),
     s => sessions(s).push(sessions(s)[0]),
     s => sessions(s)[0].characterId = "missing",
@@ -135,9 +144,9 @@ test("publish a terminal investigation only with resolvable session, file, commi
     s => sessions(s)[0].files[0].text = "ambiguous binding",
     s => sessions(s)[0].files[1].path = "",
     s => delete s.resources.files["project-guide"],
-    s => s.steps[2].resources.commit.fileId = "missing",
-    s => s.steps[2].resources.commit.addedLine = "",
-    s => s.steps[2].resources.commit.explanation = "",
+    s => commit(s).fileId = "missing",
+    s => commit(s).addedLine = "",
+    s => commit(s).explanation = "",
   ];
   for (const mutate of cases) {
     const copy = structuredClone(input);
@@ -147,34 +156,37 @@ test("publish a terminal investigation only with resolvable session, file, commi
   scenario.resources.files["project-guide"].text = "Updated shared guidance";
   sessions(scenario)[0].files.push({ scope: "Local", path: "notes.md", text: "Only Leo" });
   const [published] = publishCatalog(input).scenarios;
-  const [leo, mara] = sessions(published);
+  const [leo, mara] = published.steps[0].resources.sessions;
   assert.equal(leo.files.length, 3);
   assert.equal(mara.files.length, 2);
   assert.equal(leo.files[0].text, "Updated shared guidance");
-  assert.equal(mara.files[0].text, published.steps[2].resources.commit.file.text);
+  assert.equal(mara.files[0].text, published.steps[2].scene.find(section => section.type === "commit-preview").commit.file.text);
 });
 
 test("reject a schema decision requiring a field the learner cannot select", () => {
   const input = structuredClone(source);
-  const decision = input.scenarios.flatMap(scenario => scenario.steps).find(step => step.fields);
+  const decision = input.scenarios.filter(scenario => scenario.schemaVersion === 3)
+    .flatMap(scenario => scenario.steps.flatMap(step => step.sections)).find(section => section.type === "field-selection");
   decision.requiredFields.push("unavailable");
   assert.throws(() => publishCatalog(input), /Invalid required fields/);
 });
 
 test("reject an unknown speaker in a workflow conversation", () => {
   const input = structuredClone(source);
-  const scene = input.scenarios.flatMap(scenario => scenario.steps).find(step => step.dialogue);
-  scene.dialogue[0].characterId = "unknown-speaker";
+  const scene = input.scenarios.filter(scenario => scenario.schemaVersion === 3)
+    .flatMap(scenario => scenario.steps.flatMap(step => step.sections)).find(section => section.type === "dialogue");
+  scene.lines[0].characterId = "unknown-speaker";
   assert.throws(() => publishCatalog(input), /Unknown speaker/);
 });
 
-test("v2 decision sections require valid speakers, excerpt sources and unambiguous placement", () => {
+test("v3 decision sections require valid speakers, excerpt sources and unambiguous placement", () => {
   const input = structuredClone(source);
   const inventory = input.scenarios.find(scenario => scenario.id === "nine-days-for-in-stock");
   const decision = inventory.steps.find(step => step.id === "repair-prompt");
-  const [registration, dialogue] = decision.sections;
+  const registration = section(decision, "excerpt");
+  const dialogue = section(decision, "dialogue");
   dialogue.lines[0].characterId = "elena";
-  assert.throws(() => publishCatalog(input), /Unknown speaker in nine-days-for-in-stock\/repair-prompt/);
+  assert.throws(() => publishCatalog(input), /nine-days-for-in-stock\/repair-prompt\/sections\/\d+: Unknown speaker/);
   dialogue.lines[0].characterId = "leo";
   const fileId = registration.excerpt.fileId;
   registration.excerpt.fileId = "missing";
@@ -182,4 +194,18 @@ test("v2 decision sections require valid speakers, excerpt sources and unambiguo
   registration.excerpt.fileId = fileId;
   decision.excerpts = [{ label: "Additional excerpt", text: "Ambiguous placement." }];
   assert.throws(() => publishCatalog(input), /Invalid challenge nine-days-for-in-stock/);
+});
+
+test("the v3 migration preserves all six published workflow graphs and outcomes", async () => {
+  const before = await json("./fixtures/published-challenge-workflows.json");
+  const after = Object.fromEntries(publishCatalog(source).scenarios.map(scenario => [
+    scenario.id, [scenario.start, scenario.steps.map(step => [
+      step.id, step.sceneId ?? step.type, step.next ?? null,
+      (step.options ?? []).map(option => [
+        option.id, option.correct ?? null, option.next ?? null, option.retry ?? null,
+        option.reveal ?? null, option.consequence ?? null, option.mistakeDebrief ?? null,
+      ]),
+    ])],
+  ]));
+  assert.deepEqual(after, before);
 });

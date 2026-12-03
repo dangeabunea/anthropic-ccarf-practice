@@ -84,13 +84,13 @@ test("different cases reuse a dialogue definition and invalid scene references f
 
 test("Leo authors the playable route once and shares one project instruction file", () => {
   const scenario = JSON.parse(read("../content/scenarios/works-on-my-machine.json"));
-  assert.equal(scenario.schemaVersion, 2);
+  assert.equal(scenario.schemaVersion, 3);
   assert.equal(scenario.terminal, undefined);
   const [inspection, , resolution] = scenario.steps;
   assert.equal(inspection.options, undefined);
-  const project = resolution.resources.commit.fileId;
+  const project = resolution.sections.find(section => section.type === "commit-preview").commit.fileId;
   assert.ok(scenario.resources.files[project].text);
-  for (const session of inspection.resources.sessions) {
+  for (const session of inspection.sections.find(section => section.type === "terminal").resources.sessions) {
     assert.equal(session.files[0].fileId, project);
     assert.equal(session.files[1].path, "~/.claude/CLAUDE.md");
   }

@@ -1,3 +1,5 @@
+import type { Section } from "./challenge-scene.ts";
+
 export type Option = { id: string; text: string; why: string };
 export type Question = {
   id: string;
@@ -36,6 +38,7 @@ export type Fix = { id: string; label: string; consequence: string; snippet?: { 
   { correct: true; next: string } | { correct: false; retry: string; mistakeDebrief: string }
 );
 export type SceneFile = { path: string; text: string; language?: string; highlightedHtml?: string };
+export type InspectionMode = "prompt" | "context" | "all" | `file-${number}`;
 export type TerminalStep = {
   id: string; type: "evidence"; sceneId: "terminal"; title: string; prompt: string; next: string;
   resources: { root: string; sessions: { characterId: string; files: (SceneFile & { scope: string })[] }[] };
@@ -46,11 +49,12 @@ export type SupportTicket = {
   attachments?: Excerpt[];
   activity: { author: string; text: string }[];
 };
-export type Step =
+export type Step = (
   | { id: string; type: "evidence"; sceneId?: undefined; next?: undefined; context?: string; dialogue?: DialogueLine[]; ticket?: SupportTicket; prompt: string; excerpts?: Excerpt[]; options: Evidence[] }
   | TerminalStep
   | { id: string; type: "decision"; title?: string; context?: string; fields?: string[]; requiredFields?: string[]; prompt: string; excerpts?: Excerpt[]; sections?: DecisionSection[]; hint: string; options: Fix[] }
-  | { id: string; type: "resolution"; resources?: { commit: CommitResource }; review?: ReviewThread; excerpts?: Excerpt[]; debrief: string; references: { label: string; url: string }[] };
+  | { id: string; type: "resolution"; resources?: { commit: CommitResource }; review?: ReviewThread; excerpts?: Excerpt[]; debrief: string; references: { label: string; url: string }[] }
+) & { scene?: Section[]; entryFeedback?: "authored" | "inline" | "continue" };
 export type Scenario = {
   id: string;
   domainId: number;
@@ -61,6 +65,7 @@ export type Scenario = {
   difficulty: string;
   minutes: number;
   briefing: string;
+  briefingScene?: Section[];
   dialogue?: DialogueLine[];
   start: string;
   steps: Step[];

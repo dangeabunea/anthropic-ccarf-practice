@@ -1,6 +1,6 @@
 {
-  "$schema": "../schemas/challenge-v2.schema.json",
-  "schemaVersion": 2,
+  "$schema": "../schemas/challenge-v3.schema.json",
+  "schemaVersion": 3,
   "id": "buried-in-the-build-log",
   "domainId": 3,
   "title": "Claude Code Review: The Missing PR Comment",
@@ -14,256 +14,364 @@
     "leo"
   ],
   "minutes": 4,
-  "briefing": "Claude flagged a checkout bug in PR #218. The check finished, but its finding never appeared on the pull request. Can you trace where the review went?",
-  "dialogue": [
-    {
-      "characterId": "leo",
-      "text": "I’m in Files changed. I see my shipping change, but where did Claude leave the review? There’s no comment here."
-    },
-    {
-      "characterId": "elena",
-      "text": "Start with the shipping rule, then follow the check that ran on this commit. Orders of $50 or more should ship for free."
-    }
-  ],
   "start": "inspect-diff",
   "steps": [
     {
       "id": "inspect-diff",
       "type": "evidence",
-      "prompt": "PR #218 lowers the free-shipping cutoff from $75 to $50. What happens to a cart worth exactly $50?",
-      "excerpts": [
+      "entryFeedback": "inline",
+      "sections": [
         {
-          "label": "PR #218 · Files changed · src/shipping.ts",
-          "text": "  41  export function qualifiesForFreeShipping(subtotalCents: number) {\n- 42    return subtotalCents >= 7500;\n+ 42    return subtotalCents > 5000;\n  43  }",
-          "format": "diff"
-        }
-      ],
-      "options": [
+          "type": "heading",
+          "text": "PR #218 lowers the free-shipping cutoff from $75 to $50. What happens to a cart worth exactly $50?"
+        },
         {
-          "id": "open-build",
-          "label": "Open build log",
-          "next": "read-logs"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "PR #218 · Files changed · src/shipping.ts",
+            "text": "  41  export function qualifiesForFreeShipping(subtotalCents: number) {\n- 42    return subtotalCents >= 7500;\n+ 42    return subtotalCents > 5000;\n  43  }",
+            "format": "diff"
+          }
+        },
+        {
+          "type": "choices",
+          "options": [
+            {
+              "id": "open-build",
+              "label": "Open build log",
+              "next": "read-logs"
+            }
+          ]
         }
       ]
     },
     {
       "id": "read-logs",
       "type": "evidence",
-      "prompt": "Which step number reported the bug for a $50 cart?",
-      "excerpts": [
+      "entryFeedback": "inline",
+      "sections": [
         {
-          "label": "Build #802 · PR #218 · Job output",
-          "text": "00:00  Step 1/4 Check out pull request\n       Checked out 7ad921e.\n00:02  Step 2/4 Install dependencies\n       $ npm ci\n       Dependencies installed.\n00:08  Step 3/4 Run checkout tests\n       PASS  $49 cart pays shipping\n       PASS  $51 cart ships free\n00:10  Step 4/4 Claude PR Code Review\n       Reviewing src/shipping.ts against the PR description.\n       src/shipping.ts:42 — A $50 cart still pays for shipping.\n       Use >= to include the advertised cutoff.\n00:14  Job completed successfully."
-        }
-      ],
-      "options": [
-        {
-          "id": "checkout-pr",
-          "label": "Step 1",
-          "reveal": "Checkout loaded commit 7ad921e. Read further down for the step that reported the bug.",
-          "next": "read-logs"
+          "type": "heading",
+          "text": "Which step number reported the bug for a $50 cart?"
         },
         {
-          "id": "install-deps",
-          "next": "read-logs",
-          "reveal": "This step installed the packages. Look for the warning about the shipping comparison.",
-          "label": "Step 2"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Build #802 · PR #218 · Job output",
+            "text": "00:00  Step 1/4 Check out pull request\n       Checked out 7ad921e.\n00:02  Step 2/4 Install dependencies\n       $ npm ci\n       Dependencies installed.\n00:08  Step 3/4 Run checkout tests\n       PASS  $49 cart pays shipping\n       PASS  $51 cart ships free\n00:10  Step 4/4 Claude PR Code Review\n       Reviewing src/shipping.ts against the PR description.\n       src/shipping.ts:42 — A $50 cart still pays for shipping.\n       Use >= to include the advertised cutoff.\n00:14  Job completed successfully."
+          }
         },
         {
-          "id": "checkout-tests",
-          "label": "Step 3",
-          "reveal": "These tests exercised the $49 and $51 carts. Look for the step that printed the warning about line 42.",
-          "next": "read-logs"
-        },
-        {
-          "id": "review-step",
-          "label": "Step 4",
-          "next": "inspect-workflow"
+          "type": "choices",
+          "options": [
+            {
+              "id": "checkout-pr",
+              "label": "Step 1",
+              "reveal": "Checkout loaded commit 7ad921e. Read further down for the step that reported the bug.",
+              "next": "read-logs"
+            },
+            {
+              "id": "install-deps",
+              "next": "read-logs",
+              "reveal": "This step installed the packages. Look for the warning about the shipping comparison.",
+              "label": "Step 2"
+            },
+            {
+              "id": "checkout-tests",
+              "label": "Step 3",
+              "reveal": "These tests exercised the $49 and $51 carts. Look for the step that printed the warning about line 42.",
+              "next": "read-logs"
+            },
+            {
+              "id": "review-step",
+              "label": "Step 4",
+              "next": "inspect-workflow"
+            }
+          ]
         }
       ]
     },
     {
       "id": "inspect-workflow",
       "type": "evidence",
-      "prompt": "How does the review step deliver its finding?",
-      "excerpts": [
+      "entryFeedback": "inline",
+      "sections": [
         {
-          "label": ".github/workflows/pr-review.yaml · Step 4",
-          "format": "code",
-          "text": "- name: Claude PR Code Review\n  run: |\n    git diff origin/main...HEAD > pr.diff\n    claude -p \"Review this diff for correctness.\" < pr.diff"
-        }
-      ],
-      "options": [
+          "type": "heading",
+          "text": "How does the review step deliver its finding?"
+        },
         {
-          "id": "found-review",
-          "label": "Discuss the finding",
-          "next": "discuss-finding"
+          "type": "excerpt",
+          "excerpt": {
+            "label": ".github/workflows/pr-review.yaml · Step 4",
+            "format": "code",
+            "text": "- name: Claude PR Code Review\n  run: |\n    git diff origin/main...HEAD > pr.diff\n    claude -p \"Review this diff for correctness.\" < pr.diff"
+          }
+        },
+        {
+          "type": "choices",
+          "options": [
+            {
+              "id": "found-review",
+              "label": "Discuss the finding",
+              "next": "discuss-finding"
+            }
+          ]
         }
       ]
     },
     {
       "id": "discuss-finding",
       "type": "evidence",
-      "prompt": "Back at the pull request",
-      "dialogue": [
+      "entryFeedback": "inline",
+      "sections": [
         {
-          "characterId": "leo",
-          "text": "I had line 42 open. If Claude had left that warning beside the comparison, I could’ve fixed the $50 case before asking Mara for a human review."
+          "type": "heading",
+          "text": "Back at the pull request"
         },
         {
-          "characterId": "elena",
-          "text": "What information should Claude return with each finding so we can show it right beside the affected code on the PR review page?"
-        }
-      ],
-      "options": [
+          "type": "dialogue",
+          "lines": [
+            {
+              "characterId": "leo",
+              "text": "I had line 42 open. If Claude had left that warning beside the comparison, I could’ve fixed the $50 case before asking Mara for a human review."
+            },
+            {
+              "characterId": "elena",
+              "text": "What information should Claude return with each finding so we can show it right beside the affected code on the PR review page?"
+            }
+          ]
+        },
         {
-          "id": "continue-discussion",
-          "label": "Choose the review output",
-          "next": "choose-format"
+          "type": "choices",
+          "options": [
+            {
+              "id": "continue-discussion",
+              "label": "Choose the review output",
+              "next": "choose-format"
+            }
+          ]
         }
       ]
     },
     {
       "id": "choose-format",
       "type": "decision",
-      "prompt": "Claude wrote the finding in free text. How should CI capture the response so the posting script can parse it reliably?",
+      "entryFeedback": "continue",
       "hint": "The posting script reads JSON.",
-      "options": [
+      "sections": [
         {
-          "id": "shorter",
-          "label": "Ask Claude for a one-sentence summary.",
-          "correct": false,
-          "consequence": "A shorter sentence still leaves the posting script to extract a location from prose.",
-          "retry": "choose-format",
-          "mistakeDebrief": "The posting script needs each finding in a predictable format."
+          "type": "question",
+          "text": "Claude wrote the finding in free text. How should CI capture the response so the posting script can parse it reliably?"
         },
         {
-          "id": "try-json",
-          "label": "Capture the response with --output-format json.",
-          "correct": true,
-          "consequence": "The job saved review.json. Inspect what the commenter received.",
-          "next": "choose-command"
-        },
-        {
-          "id": "highlight",
-          "label": "Highlight warnings in the build log.",
-          "correct": false,
-          "consequence": "Color makes the warning easier to scan inside CI. The PR commenter still needs data it can read.",
-          "retry": "choose-format",
-          "mistakeDebrief": "An inline comment needs a location in the pull request."
+          "type": "choices",
+          "options": [
+            {
+              "id": "shorter",
+              "label": "Ask Claude for a one-sentence summary.",
+              "correct": false,
+              "consequence": "A shorter sentence still leaves the posting script to extract a location from prose.",
+              "retry": "choose-format",
+              "mistakeDebrief": "The posting script needs each finding in a predictable format."
+            },
+            {
+              "id": "try-json",
+              "label": "Capture the response with --output-format json.",
+              "correct": true,
+              "consequence": "The job saved review.json. Inspect what the commenter received.",
+              "next": "choose-command"
+            },
+            {
+              "id": "highlight",
+              "label": "Highlight warnings in the build log.",
+              "correct": false,
+              "consequence": "Color makes the warning easier to scan inside CI. The PR commenter still needs data it can read.",
+              "retry": "choose-format",
+              "mistakeDebrief": "An inline comment needs a location in the pull request."
+            }
+          ]
         }
       ]
     },
     {
       "id": "choose-command",
       "type": "decision",
-      "prompt": "How can CI require the same fields for every finding?",
-      "excerpts": [
-        {
-          "label": "Run 803 · review.json",
-          "format": "code",
-          "text": "{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"result\": \"Exactly $50 still incurs a delivery fee. Check the shipping helper.\"\n}"
-        },
-        {
-          "label": "Review job · shell",
-          "format": "code",
-          "text": "claude -p \"Review this diff for correctness.\" \\\n  --output-format json < pr.diff > review.json"
-        }
-      ],
+      "entryFeedback": "authored",
       "hint": "The result is already valid JSON. What tells the CLI which fields each finding needs?",
-      "options": [
+      "sections": [
         {
-          "id": "prompt-only",
-          "label": "Keep JSON output and ask for file:line in the prompt.",
-          "correct": false,
-          "consequence": "The next result contains “src/shipping.ts:42” inside a sentence. The commenter still has no structured finding to post.",
-          "retry": "choose-command",
-          "mistakeDebrief": "A formatting request can change the wording while leaving the finding inside a text field."
+          "type": "text",
+          "text": "Run 803 saved a valid JSON response. Its result field still holds a sentence. The PR script needs named fields it can read for each finding."
         },
         {
-          "id": "pass-schema",
-          "label": "Keep JSON output and add --json-schema \"$(cat review.schema.json)\".",
-          "correct": true,
-          "consequence": "CI now passes review.schema.json to Claude. The draft already defines the comment text and severity. Open it to complete the location.",
-          "next": "complete-schema"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Run 803 · review.json",
+            "format": "code",
+            "text": "{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"result\": \"Exactly $50 still incurs a delivery fee. Check the shipping helper.\"\n}"
+          }
         },
         {
-          "id": "stream-events",
-          "label": "Switch the output format to stream-json and read the final event.",
-          "correct": false,
-          "consequence": "The job captures a stream of events. The review text still has no defined finding fields.",
-          "retry": "choose-command",
-          "mistakeDebrief": "Streaming controls how events arrive. The commenter needs a schema for the review itself."
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Review job · shell",
+            "format": "code",
+            "text": "claude -p \"Review this diff for correctness.\" \\\n  --output-format json < pr.diff > review.json"
+          }
+        },
+        {
+          "type": "question",
+          "text": "How can CI require the same fields for every finding?"
+        },
+        {
+          "type": "choices",
+          "options": [
+            {
+              "id": "prompt-only",
+              "label": "Keep JSON output and ask for file:line in the prompt.",
+              "correct": false,
+              "consequence": "The next result contains “src/shipping.ts:42” inside a sentence. The commenter still has no structured finding to post.",
+              "retry": "choose-command",
+              "mistakeDebrief": "A formatting request can change the wording while leaving the finding inside a text field."
+            },
+            {
+              "id": "pass-schema",
+              "label": "Keep JSON output and add --json-schema \"$(cat review.schema.json)\".",
+              "correct": true,
+              "consequence": "CI now passes review.schema.json to Claude. The draft already defines the comment text and severity. Open it to complete the location.",
+              "next": "complete-schema"
+            },
+            {
+              "id": "stream-events",
+              "label": "Switch the output format to stream-json and read the final event.",
+              "correct": false,
+              "consequence": "The job captures a stream of events. The review text still has no defined finding fields.",
+              "retry": "choose-command",
+              "mistakeDebrief": "Streaming controls how events arrive. The commenter needs a schema for the review itself."
+            }
+          ]
         }
-      ],
-      "context": "Run 803 saved a valid JSON response. Its result field still holds a sentence. The PR script needs named fields it can read for each finding."
+      ]
     },
     {
       "id": "complete-schema",
       "type": "decision",
-      "prompt": "Which two fields should you add to attach the comment to the changed code?",
-      "excerpts": [
-        {
-          "label": "review.schema.json · findings.items",
-          "format": "code",
-          "text": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"severity\": { \"enum\": [\"low\", \"medium\", \"high\"] },\n    \"message\": { \"type\": \"string\" }\n  },\n  \"required\": [\"severity\", \"message\"]\n}"
-        }
-      ],
+      "entryFeedback": "authored",
       "hint": "Two files can both have a line 42. What would locate the comment unambiguously in this diff?",
-      "options": [
+      "sections": [
         {
-          "id": "incomplete",
-          "label": "Revise the finding fields",
-          "correct": false,
-          "consequence": "The draft already supplies the comment and its severity. Choose the two fields that locate the code within this PR.",
-          "retry": "complete-schema",
-          "mistakeDebrief": "File and line anchor the comment. Severity and message tell Leo how to prioritize and fix it."
+          "type": "text",
+          "text": "The review job now loads review.schema.json. Each finding already has a severity and a message. The script still needs a location on the diff."
         },
         {
-          "id": "require-fields",
-          "label": "Require the file and line",
-          "correct": true,
-          "consequence": "CI read one finding from structured_output.findings, matched its location to the PR diff, and posted the review.",
-          "next": "posted"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "review.schema.json · findings.items",
+            "format": "code",
+            "text": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"severity\": { \"enum\": [\"low\", \"medium\", \"high\"] },\n    \"message\": { \"type\": \"string\" }\n  },\n  \"required\": [\"severity\", \"message\"]\n}"
+          }
+        },
+        {
+          "type": "question",
+          "text": "Which two fields should you add to attach the comment to the changed code?"
+        },
+        {
+          "type": "field-selection",
+          "fields": [
+            "file",
+            "job_name",
+            "line",
+            "severity",
+            "run_id",
+            "message"
+          ],
+          "requiredFields": [
+            "file",
+            "line"
+          ],
+          "options": [
+            {
+              "id": "incomplete",
+              "label": "Revise the finding fields",
+              "correct": false,
+              "consequence": "The draft already supplies the comment and its severity. Choose the two fields that locate the code within this PR.",
+              "retry": "complete-schema",
+              "mistakeDebrief": "File and line anchor the comment. Severity and message tell Leo how to prioritize and fix it."
+            },
+            {
+              "id": "require-fields",
+              "label": "Require the file and line",
+              "correct": true,
+              "consequence": "CI read one finding from structured_output.findings, matched its location to the PR diff, and posted the review.",
+              "next": "posted"
+            }
+          ]
         }
-      ],
-      "fields": [
-        "file",
-        "job_name",
-        "line",
-        "severity",
-        "run_id",
-        "message"
-      ],
-      "requiredFields": [
-        "file",
-        "line"
-      ],
-      "context": "The review job now loads review.schema.json. Each finding already has a severity and a message. The script still needs a location on the diff."
+      ]
     },
     {
       "id": "posted",
       "type": "resolution",
-      "review": {
-        "pullRequest": 218,
-        "file": "src/shipping.ts",
-        "line": 42,
-        "code": "return subtotalCents > 5000;",
-        "bot": "Claude Bot",
-        "severity": "medium",
-        "message": "An order of exactly $50 still pays for shipping because `5000 > 5000` is false. Use `>= 5000` to include the advertised cutoff.",
-        "reply": {
-          "characterId": "leo",
-          "text": "I tested either side of the cutoff and missed the cutoff itself. I’ll fix the comparison and add a $50 cart test."
-        }
-      },
-      "debrief": "Claude spotted the $50 boundary case in the build log. JSON output let CI read the response envelope. The schema gave the commenter a file, line, severity and message in structured_output.findings. CI checked the location against the diff before posting.",
-      "references": [
+      "sections": [
         {
-          "label": "Claude Code CLI · Get structured output",
-          "url": "https://code.claude.com/docs/en/headless#get-structured-output"
+          "type": "pull-request-review",
+          "review": {
+            "pullRequest": 218,
+            "file": "src/shipping.ts",
+            "line": 42,
+            "code": "return subtotalCents > 5000;",
+            "bot": "Claude Bot",
+            "severity": "medium",
+            "message": "An order of exactly $50 still pays for shipping because `5000 > 5000` is false. Use `>= 5000` to include the advertised cutoff.",
+            "reply": {
+              "characterId": "leo",
+              "text": "I tested either side of the cutoff and missed the cutoff itself. I’ll fix the comparison and add a $50 cart test."
+            }
+          }
+        },
+        {
+          "type": "outcome"
+        },
+        {
+          "type": "text",
+          "heading": "Debrief",
+          "text": "Claude spotted the $50 boundary case in the build log. JSON output let CI read the response envelope. The schema gave the commenter a file, line, severity and message in structured_output.findings. CI checked the location against the diff before posting."
+        },
+        {
+          "type": "mistake-review"
+        },
+        {
+          "type": "references",
+          "references": [
+            {
+              "label": "Claude Code CLI · Get structured output",
+              "url": "https://code.claude.com/docs/en/headless#get-structured-output"
+            }
+          ]
         }
       ]
     }
-  ]
+  ],
+  "briefing": {
+    "sections": [
+      {
+        "type": "text",
+        "text": "Claude flagged a checkout bug in PR #218. The check finished, but its finding never appeared on the pull request. Can you trace where the review went?"
+      },
+      {
+        "type": "dialogue",
+        "lines": [
+          {
+            "characterId": "leo",
+            "text": "I’m in Files changed. I see my shipping change, but where did Claude leave the review? There’s no comment here."
+          },
+          {
+            "characterId": "elena",
+            "text": "Start with the shipping rule, then follow the check that ran on this commit. Orders of $50 or more should ship for free."
+          }
+        ]
+      }
+    ]
+  }
 }

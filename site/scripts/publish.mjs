@@ -124,7 +124,7 @@ function validateSteps(scenario) {
         validateDialogueLine(review.reply, at);
       }
       resolutions.push(step.id);
-      text(step.debrief, `debrief in ${at}`);
+      if (scenario.schemaVersion !== 3) text(step.debrief, `debrief in ${at}`);
       check(Array.isArray(step.references) && step.references.length, `Missing references in ${at}`);
       for (const ref of step.references) {
         text(ref.label, `reference label in ${at}`);
@@ -134,7 +134,7 @@ function validateSteps(scenario) {
       continue;
     }
     check(["evidence", "decision"].includes(step.type), `Unknown step type in ${at}`);
-    text(step.prompt, `prompt in ${at}`);
+    if (scenario.schemaVersion !== 3) text(step.prompt, `prompt in ${at}`);
     if (step.context !== undefined) text(step.context, `step context in ${at}`);
     if (step.dialogue !== undefined) {
       check(step.type === "evidence" && !step.sceneId && Array.isArray(step.dialogue) && step.dialogue.length, `Invalid dialogue in ${at}`);
@@ -219,7 +219,7 @@ export function publishCatalog({ manifest, bank, additionalBank, campaigns, scen
   const usedObjectives = new Set(questions.map(q => q.task));
   const cast = new Set();
   for (const scenario of published) {
-    for (const field of ["title", "difficulty", "briefing"]) text(scenario[field], `${field} in ${scenario.id}`);
+    for (const field of scenario.schemaVersion === 3 ? ["title", "difficulty"] : ["title", "difficulty", "briefing"]) text(scenario[field], `${field} in ${scenario.id}`);
     check(Number.isFinite(scenario.minutes) && scenario.minutes > 0, `Invalid minutes in ${scenario.id}`);
     check([1, 2, 3, 4, 5].includes(scenario.domainId), `Invalid domain in ${scenario.id}`);
     select(scenario.objectiveIds, scenario.domainId === 3 ? objectives : additionalObjectives, scenario.id);

@@ -93,6 +93,24 @@
 .case-team .case-portrait { width: 36px; height: 36px; border-radius: 50%; }
 .case-options, .case-sources { display: grid; gap: .75rem; }
 .case-options { margin-top: 1.2rem; }
+.case-qa {
+  margin-block: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.case-qa h3 { margin: 0 0 .65rem; }
+.case-qa dl, .case-qa dd { margin: 0; }
+.case-qa dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+.case-qa dl > div + div { margin-top: .45rem; }
+@media (max-width: 480px) {
+  .case-qa dl > div { grid-template-columns: 1fr; gap: .1rem; }
+}
 .case-decision-evidence + :is(h2, h3) { margin-top: 1.25rem; }
 .support-ticket { margin-block: 1rem; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: white; overflow-wrap: anywhere; }
 .support-ticket > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-bottom: .65rem; border-bottom: 1px solid var(--line); font-size: .85rem; }

@@ -11,12 +11,14 @@ async function json(path) {
 const scenario = compileScenes(await json("../content/scenarios/works-on-my-machine.json"));
 const { characters } = await json("../assets/characters/characters.json");
 const catalog = { scenarios: [scenario], characters };
+const excerptAt = (step, index) => (step.scene ?? step.sections).filter(section => section.type === "excerpt")[index].excerpt;
+const choices = step => step.sections.at(-1).options;
 
 test("support tickets render authored details and require a complete activity entry", async () => {
   const raw = await json("../content/scenarios/incomplete-defect-triage.json");
   const ticket = { key: "BUG-12", title: "Missing <rating>", status: "Open", reporter: "Elena",
     activity: [{ author: "Support", text: "The ticket still reads `Untriaged`." }] };
-  raw.steps[0].ticket = ticket;
+  raw.steps[0].sections.splice(1, 0, { type: "support-ticket", ticket });
   const view = createChallengeView({ scenarios: [compileScenes(raw)], characters }, new ChallengeVisit());
   view.render(raw.id);
   view.act("challenge-begin", "");
@@ -29,10 +31,11 @@ test("ticket attachments open inside the issue and resolve shared files", async 
   const raw = await json("../content/scenarios/incomplete-defect-triage.json");
   raw.resources.files.report = { path: "report.txt", text: "Rating < 3" };
   const attachment = { label: "report.txt", fileId: "report", format: "document", collapsible: true };
-  raw.steps[0].ticket = {
+  const ticket = {
     key: "BUG-13", title: "Check rating", reporter: "Support", status: "Open",
     description: "See report", attachments: [attachment], activity: [{ author: "Leo", text: "Checking" }],
   };
+  raw.steps[0].sections.splice(1, 0, { type: "support-ticket", ticket });
   const view = createChallengeView({ scenarios: [compileScenes(raw)], characters }, new ChallengeVisit());
   view.render(raw.id);
   view.act("challenge-begin", "");
@@ -43,7 +46,7 @@ test("ticket attachments open inside the issue and resolve shared files", async 
   attachment.format = "document";
   attachment.fileId = "missing";
   assert.throws(() => compileScenes(raw), /unknown file missing/);
-  raw.steps[0].ticket.attachments = [];
+  ticket.attachments = [];
   assert.throws(() => compileScenes(raw), /Invalid challenge/);
 });
 
@@ -58,7 +61,7 @@ test("invoice investigation shows the setup and each schema before revealing the
   choose("continue");
   assert.match(screen(), /Current prompt.*extract_invoice.*invoice_json.*extract_credit_note.*credit_note_json.*Run the agent/s);
   assert.match(screen(), /case-dialogue-line.*Leo.*Current prompt/s);
-  const definitions = invoice.steps.find(step => step.id === "setup").excerpts[1];
+  const definitions = excerptAt(invoice.steps.find(step => step.id === "setup"), 1);
   const { tools } = JSON.parse(definitions.text);
   assert.deepEqual(tools.map(tool => tool.name), ["extract_invoice", "extract_credit_note"]);
   for (const [index, field] of ["invoice_json", "credit_note_json"].entries()) {
@@ -76,7 +79,7 @@ test("invoice investigation shows the setup and each schema before revealing the
   assert.match(screen(), /tool_use.*extract_invoice.*invoice_json.*tool_result.*is_error.*JSON parsing failed/s);
   assert.match(screen(), /case-choice-code[^>]*>.*hljs-attr[^>]*>&quot;required&quot;/s);
   const preview = invoice.steps.find(step => step.id === "output-contract").options.find(option => option.correct).snippet;
-  const applied = invoice.steps.find(step => step.id === "run-schema").excerpts[0];
+  const applied = excerptAt(invoice.steps.find(step => step.id === "run-schema"), 0);
   assert.equal(preview.text, applied.text);
   const updated = JSON.parse(applied.text);
   assert.equal(updated.name, tools[0].name);
@@ -113,9 +116,9 @@ test("inventory repairs show the question beside the choices and release QA resu
   assert.match(screen(), /Correct[\s\S]*check_stock[\s\S]*check_availability_for_country[\s\S]*Ship to QA and collect results/);
   const preview = inventory.steps.find(step => step.id === "repair-tools").options.find(option => option.correct).snippet.text;
   const handoff = inventory.steps.find(step => step.id === "qa-handoff");
-  assert.equal(handoff.excerpts[0].text, preview);
+  assert.equal(excerptAt(handoff, 0).text, preview);
   const promptRepair = inventory.steps.find(step => step.id === "repair-prompt");
-  assert.equal(promptRepair.sections[0].excerpt.text, preview);
+  assert.equal(excerptAt(promptRepair, 0).text, preview);
   assert.match(preview, /Call this for warehouse tasks[\s\S]*Do not call it for purchase questions/);
   assert.match(preview, /Call this to check whether a buyer can order[\s\S]*Do not call it for a physical shelf count/);
 
@@ -167,13 +170,13 @@ test("a decision renders authored dialogue and excerpts alongside highlighted ch
   const raw = await json("../content/scenarios/incomplete-defect-triage.json");
   raw.id = "example-snippets";
   const step = raw.steps.find(step => step.id === "fix-stop");
-  const choice = step.options[0];
+  const choice = choices(step)[0];
   const previous = raw.steps[0];
-  delete step.excerpts;
   step.sections = [
     { type: "excerpt", excerpt: { label: "Instructions", format: "prose", text: "Use `sample_tool` for <text>." } },
     { type: "dialogue", lines: [{ characterId: "elena", text: "Check `sample_tool` in the source below." }] },
     { type: "excerpt", excerpt: { label: "Source", format: "code", text: "// Example\nif (a < b) return a;" } },
+    ...step.sections.slice(-2),
   ];
   choice.label = "Try `runTool`";
   choice.snippet = { text: "// Each call\nreturn '<script>';", collapsible: true };
@@ -181,7 +184,7 @@ test("a decision renders authored dialogue and excerpts alongside highlighted ch
   const view = createChallengeView({ scenarios: [compiled], characters }, new ChallengeVisit());
   view.render(compiled.id);
   view.act("challenge-begin", "");
-  view.act("challenge-choice", previous.options[0].id);
+  view.act("challenge-choice", choices(previous)[0].id);
   view.act("challenge-choice", "inspect-early-exit");
   const screen = view.render(compiled.id);
   assert.match(screen, /Use <code>sample_tool<\/code> for &lt;text&gt;/);
@@ -189,17 +192,17 @@ test("a decision renders authored dialogue and excerpts alongside highlighted ch
   assert.match(screen, /<span class="hljs-comment">\/\/ Example<\/span>/);
   assert.match(screen, /value="raise-cap">Try <code>runTool<\/code><\/button>\s*<details class="case-choice-code-details">[\s\S]*<summary[^>]*>Code<\/summary>[\s\S]*hljs-comment[^>]*>\/\/ Each call[\s\S]*&lt;script&gt;/);
   assert.doesNotMatch(screen, /<script>/);
-  step.title = "Repair <routing>";
+  step.sections.unshift({ type: "heading", text: "Repair <routing>" });
   const titled = compileScenes(raw);
   const titledView = createChallengeView({ scenarios: [titled], characters }, new ChallengeVisit());
   titledView.render(titled.id);
   titledView.act("challenge-begin", "");
-  titledView.act("challenge-choice", previous.options[0].id);
+  titledView.act("challenge-choice", choices(previous)[0].id);
   titledView.act("challenge-choice", "inspect-early-exit");
   assert.match(titledView.render(titled.id), /<h2[^>]*data-challenge-focus[^>]*>Repair &lt;routing&gt;<\/h2>.*Instructions.*<h3>[^<]+<\/h3>\s*<div class="case-options">/s);
-  step.title = " ";
+  step.sections[0].text = " ";
   assert.throws(() => compileScenes(raw), /must match pattern/);
-  delete step.title;
+  step.sections.shift();
   choice.snippet.collapsible = "true";
   assert.throws(() => compileScenes(raw), /must be boolean/);
   choice.snippet.collapsible = true;
@@ -211,9 +214,9 @@ test("a decision renders authored dialogue and excerpts alongside highlighted ch
   assert.throws(() => compileScenes(raw), /unknown file missing/);
 });
 
-test("v2 excerpts resolve file references and reject unknown or ambiguous sources", async () => {
+test("v3 excerpts resolve file references and reject unknown or ambiguous sources", async () => {
   const triage = await json("../content/scenarios/incomplete-defect-triage.json");
-  const preview = scenario => scenario.steps.find(step => step.id === "review-tool-fix").excerpts[1];
+  const preview = scenario => excerptAt(scenario.steps.find(step => step.id === "review-tool-fix"), 1);
   delete preview(triage).format;
   delete triage.resources.files[preview(triage).fileId].language;
   const compiled = compileScenes(triage);
@@ -226,15 +229,16 @@ test("v2 excerpts resolve file references and reject unknown or ambiguous source
   assert.throws(() => compileScenes(triage), /Invalid challenge/);
 });
 
-test("v2 excerpts validate their content and presentation fields", async () => {
+test("v3 excerpts validate their content and presentation fields", async () => {
   const triage = await json("../content/scenarios/incomplete-defect-triage.json");
   const resolution = triage.steps.find(step => step.type === "resolution");
-  resolution.excerpts = [{ label: "Missing text" }];
+  const excerpt = { type: "excerpt", excerpt: { label: "Missing text" } };
+  resolution.sections.unshift(excerpt);
   assert.throws(() => compileScenes(triage), /required property 'text'/);
-  resolution.excerpts = [{ label: "Invalid introduction", text: "Code", intro: false }];
+  excerpt.excerpt = { label: "Invalid introduction", text: "Code", intro: false };
   assert.throws(() => compileScenes(triage), /must be string/);
-  resolution.excerpts = [{ label: "Invalid placement", text: "Code", afterDebrief: "true" }];
-  assert.throws(() => compileScenes(triage), /must be boolean/);
+  excerpt.excerpt = { label: "Invalid placement", text: "Code", afterDebrief: true };
+  assert.throws(() => compileScenes(triage), /sections\/0/);
 });
 
 test("an opened message stays inside its inbox until the learner begins investigating", () => {
@@ -329,7 +333,8 @@ test("the Harbor Mobile case replays the context repair before asking about rout
   assert.match(qa, /<h2[^>]*>Fix routing in Harbor Mobile Helpbox<\/h2>/);
   assert.doesNotMatch(qa, /Jamie/);
   assert.equal((qa.match(/Expected:/g) ?? []).length, 4);
-  assert.match(qa, /Observed:.*Expected:.*Which rule should replace/s);
+  assert.equal((qa.match(/<strong>Actual:<\/strong>/g) ?? []).length, 4);
+  assert.match(qa, /<strong>When:<\/strong>.*<strong>Expected:<\/strong>.*<strong>Actual:<\/strong>.*Which rule should replace/s);
   choose("explicit-criteria");
   assert.match(screen(), /Correct.*<summary>routing\.md · revised instructions<\/summary>.*# Harbor Mobile Helpbox routing.*## Transfer immediately.*Run the routing replay/s);
   assert.doesNotMatch(screen(), /All four routing checks pass/);

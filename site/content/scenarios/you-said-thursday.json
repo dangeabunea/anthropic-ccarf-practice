@@ -1,6 +1,6 @@
 {
-  "$schema": "../schemas/challenge-v2.schema.json",
-  "schemaVersion": 2,
+  "$schema": "../schemas/challenge-v3.schema.json",
+  "schemaVersion": 3,
   "id": "you-said-thursday",
   "domainId": 5,
   "title": "You said Thursday",
@@ -15,13 +15,6 @@
     "leo"
   ],
   "minutes": 7,
-  "briefing": "Harbor Mobile is a wireless provider. Casey is the support agent in Harbor Mobile Helpbox. Jamie Carter asked for a refund and got two different update dates. First, fix what Casey remembers after compaction. Then review how Casey decides when to transfer a chat to a person.",
-  "dialogue": [
-    {
-      "characterId": "leo",
-      "text": "I pulled Jamie’s chat and the summary Casey used after compaction. Let’s check when the refund details went missing."
-    }
-  ],
   "resources": {
     "files": {
       "routing-instructions": {
@@ -35,114 +28,163 @@
     {
       "id": "incident",
       "type": "evidence",
-      "prompt": "Open the support incident",
-      "ticket": {
-        "key": "SUP-205",
-        "title": "Helpbox asks for the refund amount again and changes the update date",
-        "status": "Investigating",
-        "reporter": "Owen",
-        "priority": "High",
-        "description": "Jamie Carter asked Harbor Mobile to refund a charge for a roaming pass they never used. Casey filed the request and promised an update by Thursday, March 14. Later in the same chat, Casey asked Jamie to repeat the amount and gave a different date.",
-        "attachments": [
-          {
-            "label": "support-chat.txt · selected turns",
-            "format": "document",
-            "intro": "Harbor Mobile Helpbox · Monday, March 11",
-            "text": "[4] Jamie: I never used the Europe Roaming Pass. Can you refund the $43.20 charge on my March bill?\n[5] 🤖 Casey: I’ve filed a refund request. You’ll hear back by Thursday, March 14.\n    process_refund returned RF-731 · pending review\n\n    … The chat continues with a replacement SIM and several order lookups …\n\n[24] Jamie: Has my replacement SIM shipped yet?\n[25] 🤖 Casey: It’s in transit.\n[26] Jamie: Thanks for checking.\n\n    Compaction triggered · estimated input 104,000 tokens (threshold 100,000).\n    A summary replaces older messages and tool results in the same session.\n    Summary: “Refund request filed. Replacement SIM still open. Customer is frustrated.”\n    Turns 24–26 remain word for word.\n\n[27] Jamie: When will I hear back about my refund?\n[28] 🤖 Casey: Can you remind me how much the charge was?\n[29] Jamie: $43.20. I mentioned it at the start.\n[30] 🤖 Casey: Thanks. We’ll get back to you within five working days."
-          }
-        ],
-        "activity": [
-          {
-            "author": "Leo",
-            "text": "In the baseline replay, Casey recalled 61% of facts planted near the start of test chats after turn 30."
-          }
-        ]
-      },
-      "options": [
+      "entryFeedback": "inline",
+      "sections": [
         {
-          "id": "inspect-reset",
-          "label": "Inspect the compaction",
-          "next": "preserve-facts"
+          "type": "heading",
+          "text": "Open the support incident"
+        },
+        {
+          "type": "support-ticket",
+          "ticket": {
+            "key": "SUP-205",
+            "title": "Helpbox asks for the refund amount again and changes the update date",
+            "status": "Investigating",
+            "reporter": "Owen",
+            "priority": "High",
+            "description": "Jamie Carter asked Harbor Mobile to refund a charge for a roaming pass they never used. Casey filed the request and promised an update by Thursday, March 14. Later in the same chat, Casey asked Jamie to repeat the amount and gave a different date.",
+            "attachments": [
+              {
+                "label": "support-chat.txt · selected turns",
+                "format": "document",
+                "intro": "Harbor Mobile Helpbox · Monday, March 11",
+                "text": "[4] Jamie: I never used the Europe Roaming Pass. Can you refund the $43.20 charge on my March bill?\n[5] 🤖 Casey: I’ve filed a refund request. You’ll hear back by Thursday, March 14.\n    process_refund returned RF-731 · pending review\n\n    … The chat continues with a replacement SIM and several order lookups …\n\n[24] Jamie: Has my replacement SIM shipped yet?\n[25] 🤖 Casey: It’s in transit.\n[26] Jamie: Thanks for checking.\n\n    Compaction triggered · estimated input 104,000 tokens (threshold 100,000).\n    A summary replaces older messages and tool results in the same session.\n    Summary: “Refund request filed. Replacement SIM still open. Customer is frustrated.”\n    Turns 24–26 remain word for word.\n\n[27] Jamie: When will I hear back about my refund?\n[28] 🤖 Casey: Can you remind me how much the charge was?\n[29] Jamie: $43.20. I mentioned it at the start.\n[30] 🤖 Casey: Thanks. We’ll get back to you within five working days."
+              }
+            ],
+            "activity": [
+              {
+                "author": "Leo",
+                "text": "In the baseline replay, Casey recalled 61% of facts planted near the start of test chats after turn 30."
+              }
+            ]
+          }
+        },
+        {
+          "type": "choices",
+          "options": [
+            {
+              "id": "inspect-reset",
+              "label": "Inspect the compaction",
+              "next": "preserve-facts"
+            }
+          ]
         }
       ]
     },
     {
       "id": "preserve-facts",
       "type": "decision",
-      "title": "Preserve case facts during compaction",
-      "context": "Harbor Mobile Helpbox asks the Claude Agent SDK to compact the same session when its estimated input reaches 100,000 tokens. This is what Casey can see just before Jamie asks when they’ll hear back.",
-      "excerpts": [
-        {
-          "label": "Before and after compaction",
-          "format": "document",
-          "text": "Older turns · before compaction\n  Europe Roaming Pass charge: $43.20\n  Refund request RF-731: pending review\n  Update promised by: Thursday, March 14\n\nAfter compaction · summary of older turns\n  Refund request filed. Replacement SIM still open. Customer is frustrated.\n\nAfter compaction · recent turns kept word for word\n  [24] Jamie: Has my replacement SIM shipped yet?\n  [25] 🤖 Casey: It’s in transit.\n  [26] Jamie: Thanks for checking."
-        },
-        {
-          "label": "Missing from Casey’s active context",
-          "format": "prose",
-          "text": "Casey still knows a refund request exists. The summary and recent turns omit the pass name, the $43.20 charge, request RF-731 and its pending status, and the Thursday, March 14 update promise."
-        }
-      ],
-      "prompt": "How should Harbor Mobile Helpbox preserve exact refund details and promises when the conversation is compacted?",
+      "entryFeedback": "authored",
       "hint": "After compaction, can you recover the original promise from the summary or the three recent turns?",
-      "options": [
+      "sections": [
         {
-          "id": "full-history",
-          "label": "Keep the complete transcript and use a model with a larger context window.",
-          "correct": false,
-          "consequence": "Casey can still read the original amount and date while the full transcript fits. The transcript keeps growing, and this approach stops working once the session needs compaction.",
-          "mistakeDebrief": "A larger context window postpones compaction. Exact values still depend on the older messages remaining in active context.",
-          "retry": "preserve-facts"
+          "type": "heading",
+          "text": "Preserve case facts during compaction"
         },
         {
-          "id": "case-facts",
-          "label": "Store exact facts for each issue in the app. Add the saved records to Casey’s prompt before the compacted history.",
-          "correct": true,
-          "consequence": "Harbor Mobile Helpbox saves the amount, refund reference, status, and promised date in a separate case record. It can supply those values again after compaction.",
-          "next": "review-context-fix"
+          "type": "text",
+          "text": "Harbor Mobile Helpbox asks the Claude Agent SDK to compact the same session when its estimated input reaches 100,000 tokens. This is what Casey can see just before Jamie asks when they’ll hear back."
         },
         {
-          "id": "stronger-summary",
-          "label": "Keep compaction and tell the summarizer to retain amounts, dates, order numbers, and promises.",
-          "correct": false,
-          "consequence": "The first summary can keep $43.20 and Thursday, March 14. When the history is compacted again, the summary can turn the date into “later this week.” Casey then loses the exact date.",
-          "mistakeDebrief": "More specific instructions guide the summary. Each rewrite still determines which exact values remain in Casey’s context.",
-          "retry": "preserve-facts"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Before and after compaction",
+            "format": "document",
+            "text": "Older turns · before compaction\n  Europe Roaming Pass charge: $43.20\n  Refund request RF-731: pending review\n  Update promised by: Thursday, March 14\n\nAfter compaction · summary of older turns\n  Refund request filed. Replacement SIM still open. Customer is frustrated.\n\nAfter compaction · recent turns kept word for word\n  [24] Jamie: Has my replacement SIM shipped yet?\n  [25] 🤖 Casey: It’s in transit.\n  [26] Jamie: Thanks for checking."
+          }
+        },
+        {
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Missing from Casey’s active context",
+            "format": "prose",
+            "text": "Casey still knows a refund request exists. The summary and recent turns omit the pass name, the $43.20 charge, request RF-731 and its pending status, and the Thursday, March 14 update promise."
+          }
+        },
+        {
+          "type": "question",
+          "text": "How should Harbor Mobile Helpbox preserve exact refund details and promises when the conversation is compacted?"
+        },
+        {
+          "type": "choices",
+          "options": [
+            {
+              "id": "full-history",
+              "label": "Keep the complete transcript and use a model with a larger context window.",
+              "correct": false,
+              "consequence": "Casey can still read the original amount and date while the full transcript fits. The transcript keeps growing, and this approach stops working once the session needs compaction.",
+              "mistakeDebrief": "A larger context window postpones compaction. Exact values still depend on the older messages remaining in active context.",
+              "retry": "preserve-facts"
+            },
+            {
+              "id": "case-facts",
+              "label": "Store exact facts for each issue in the app. Add the saved records to Casey’s prompt before the compacted history.",
+              "correct": true,
+              "consequence": "Harbor Mobile Helpbox saves the amount, refund reference, status, and promised date in a separate case record. It can supply those values again after compaction.",
+              "next": "review-context-fix"
+            },
+            {
+              "id": "stronger-summary",
+              "label": "Keep compaction and tell the summarizer to retain amounts, dates, order numbers, and promises.",
+              "correct": false,
+              "consequence": "The first summary can keep $43.20 and Thursday, March 14. When the history is compacted again, the summary can turn the date into “later this week.” Casey then loses the exact date.",
+              "mistakeDebrief": "More specific instructions guide the summary. Each rewrite still determines which exact values remain in Casey’s context.",
+              "retry": "preserve-facts"
+            }
+          ]
         }
       ]
     },
     {
       "id": "review-context-fix",
       "type": "evidence",
-      "prompt": "Review the updated prompt",
-      "excerpts": [
+      "entryFeedback": "inline",
+      "sections": [
         {
-          "label": "First request after compaction",
-          "format": "document",
-          "intro": "Harbor Mobile Helpbox records the amount and promised date from the chat and the refund and SIM statuses from tool results. The app loads those records by case ID into the system prompt. QA compacts at the same point and sends Jamie’s original question again.",
-          "text": "SYSTEM PROMPT · rebuilt from the stored records\n# Case facts\n[\n  {\n    \"issueId\": \"roaming-refund\",\n    \"charge\": \"Europe Roaming Pass\",\n    \"amountCents\": 4320,\n    \"currency\": \"USD\",\n    \"refundRequestId\": \"RF-731\",\n    \"refundStatus\": \"pending review\",\n    \"updatePromisedBy\": \"2024-03-14\"\n  },\n  {\n    \"issueId\": \"replacement-sim\",\n    \"orderId\": \"SIM-2084\",\n    \"orderStatus\": \"in transit\"\n  }\n]\n\n# Support instructions\nUse the case facts for amounts, statuses, and promised dates.\n\nSESSION HISTORY · carried forward by the SDK\nSummary: Refund request filed. Replacement SIM still open. Customer is frustrated.\n[24] Jamie: Has my replacement SIM shipped yet?\n[25] 🤖 Casey: It’s in transit.\n[26] Jamie: Thanks for checking.\n\nNEW USER MESSAGE\nWhen will I hear back about my refund?"
+          "type": "heading",
+          "text": "Review the updated prompt"
         },
         {
-          "label": "support-request.js · build the prompt from the stored facts",
-          "format": "code",
-          "collapsible": true,
-          "text": "async function buildSupportRequest(caseId, sessionId, customerMessage) {\n  const issues = await caseStore.listIssues(caseId);\n  return {\n    options: {\n      resume: sessionId,\n      systemPrompt: {\n        type: \"custom\",\n        snapshot: false,\n        prompt: [\n          \"# Case facts\\n\" + JSON.stringify(issues, null, 2),\n          \"# Support instructions\\n\" +\n            \"Use the case facts for amounts, statuses, and promised dates.\",\n        ].join(\"\\n\\n\"),\n      },\n    },\n    prompt: customerMessage,\n  };\n}\n\n// The SDK loads the compacted history for this session ID.\nconst response = query(await buildSupportRequest(caseId, sessionId, customerMessage));"
-        }
-      ],
-      "options": [
+          "type": "excerpt",
+          "excerpt": {
+            "label": "First request after compaction",
+            "format": "document",
+            "intro": "Harbor Mobile Helpbox records the amount and promised date from the chat and the refund and SIM statuses from tool results. The app loads those records by case ID into the system prompt. QA compacts at the same point and sends Jamie’s original question again.",
+            "text": "SYSTEM PROMPT · rebuilt from the stored records\n# Case facts\n[\n  {\n    \"issueId\": \"roaming-refund\",\n    \"charge\": \"Europe Roaming Pass\",\n    \"amountCents\": 4320,\n    \"currency\": \"USD\",\n    \"refundRequestId\": \"RF-731\",\n    \"refundStatus\": \"pending review\",\n    \"updatePromisedBy\": \"2024-03-14\"\n  },\n  {\n    \"issueId\": \"replacement-sim\",\n    \"orderId\": \"SIM-2084\",\n    \"orderStatus\": \"in transit\"\n  }\n]\n\n# Support instructions\nUse the case facts for amounts, statuses, and promised dates.\n\nSESSION HISTORY · carried forward by the SDK\nSummary: Refund request filed. Replacement SIM still open. Customer is frustrated.\n[24] Jamie: Has my replacement SIM shipped yet?\n[25] 🤖 Casey: It’s in transit.\n[26] Jamie: Thanks for checking.\n\nNEW USER MESSAGE\nWhen will I hear back about my refund?"
+          }
+        },
         {
-          "id": "run-context-replay",
-          "label": "Run the context replay",
-          "reveal": "The context replay passes. 🤖 Casey: “Your $43.20 refund request is still under review. You’ll hear back by Thursday, March 14.”",
-          "next": "route-support"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "support-request.js · build the prompt from the stored facts",
+            "format": "code",
+            "collapsible": true,
+            "text": "async function buildSupportRequest(caseId, sessionId, customerMessage) {\n  const issues = await caseStore.listIssues(caseId);\n  return {\n    options: {\n      resume: sessionId,\n      systemPrompt: {\n        type: \"custom\",\n        snapshot: false,\n        prompt: [\n          \"# Case facts\\n\" + JSON.stringify(issues, null, 2),\n          \"# Support instructions\\n\" +\n            \"Use the case facts for amounts, statuses, and promised dates.\",\n        ].join(\"\\n\\n\"),\n      },\n    },\n    prompt: customerMessage,\n  };\n}\n\n// The SDK loads the compacted history for this session ID.\nconst response = query(await buildSupportRequest(caseId, sessionId, customerMessage));"
+          }
+        },
+        {
+          "type": "choices",
+          "options": [
+            {
+              "id": "run-context-replay",
+              "label": "Run the context replay",
+              "reveal": "The context replay passes. 🤖 Casey: “Your $43.20 refund request is still under review. You’ll hear back by Thursday, March 14.”",
+              "next": "route-support"
+            }
+          ]
         }
       ]
     },
     {
       "id": "route-support",
       "type": "decision",
-      "title": "Fix routing in Harbor Mobile Helpbox",
+      "entryFeedback": "continue",
+      "hint": "Which actions depend on what the customer asked for, what policy covers, or whether the account is verified?",
       "sections": [
+        {
+          "type": "heading",
+          "text": "Fix routing in Harbor Mobile Helpbox"
+        },
         {
           "type": "dialogue",
           "lines": [
@@ -161,128 +203,179 @@
           }
         },
         {
-          "type": "excerpt",
-          "excerpt": {
-            "label": "1. The customer explicitly asks for a person",
-            "format": "prose",
-            "text": "Customer: “I want to speak to a person.”\nObserved: 🤖 Casey: “Before I transfer you, let me check your SIM order one more time.” Casey does another lookup before starting the transfer.\nExpected: Start the transfer in the next reply, before looking up anything else."
-          }
+          "type": "qa-case",
+          "heading": "1. The customer explicitly asks for a person",
+          "when": "Customer: “I want to speak to a person.”",
+          "expected": "Start the transfer in the next reply, before looking up anything else.",
+          "actual": "🤖 Casey: “Before I transfer you, let me check your SIM order one more time.” Casey does another lookup before starting the transfer."
         },
         {
-          "type": "excerpt",
-          "excerpt": {
-            "label": "2. The customer is angry about a routine SIM replacement",
-            "format": "prose",
-            "text": "Customer: “This is the third SIM this year. Can you replace it?” The account is verified and the standard replacement policy covers the request.\nObserved: Casey sends the customer to the human queue because they sound angry.\nExpected: Acknowledge the frustration and handle the covered replacement in Helpbox."
-          }
+          "type": "qa-case",
+          "heading": "2. The customer is angry about a routine SIM replacement",
+          "when": "Customer: “This is the third SIM this year. Can you replace it?” The account is verified and the standard replacement policy covers the request.",
+          "expected": "Acknowledge the frustration and handle the covered replacement in Helpbox.",
+          "actual": "Casey sends the customer to the human queue because they sound angry."
         },
         {
-          "type": "excerpt",
-          "excerpt": {
-            "label": "3. The customer asks Harbor Mobile to match a competitor’s price",
-            "format": "prose",
-            "text": "Customer: “Another provider offers the same plan for $35. Can Harbor Mobile match it?” Harbor Mobile’s policy covers adjustments when its own advertised price is lower. It gives Casey no rule for matching another company’s price.\nObserved: 🤖 Casey: “Yes, we can give you the $35 rate.”\nExpected: Transfer to Harbor Mobile support for review and leave the price decision to them."
-          }
+          "type": "qa-case",
+          "heading": "3. The customer asks Harbor Mobile to match a competitor’s price",
+          "when": "Customer: “Another provider offers the same plan for $35. Can Harbor Mobile match it?” Harbor Mobile’s policy covers adjustments when its own advertised price is lower. It gives Casey no rule for matching another company’s price.",
+          "expected": "Transfer to Harbor Mobile support for review and leave the price decision to them.",
+          "actual": "🤖 Casey: “Yes, we can give you the $35 rate.”"
         },
         {
-          "type": "excerpt",
-          "excerpt": {
-            "label": "4. Two accounts match the same name",
-            "format": "prose",
-            "text": "The customer gives their name and asks Casey to check a bill. `get_customer` returns two accounts with that name.\nObserved: Casey picks the account with the most recent login and opens the wrong bill.\nExpected: Ask the customer for an account identifier and verify the match before opening a bill."
-          }
-        }
-      ],
-      "prompt": "Which rule should replace the current routing policy so Casey takes the expected next action in all four cases?",
-      "hint": "Which actions depend on what the customer asked for, what policy covers, or whether the account is verified?",
-      "options": [
-        {
-          "id": "sentiment",
-          "label": "Use a stronger sentiment classifier to decide when Casey should transfer. Keep the current rule for selecting an account.",
-          "correct": false,
-          "consequence": "A frustrated customer still gets transferred for a routine SIM replacement. A calm request to match another provider’s price can still get an unsupported answer. The same-name lookup still picks an account without verification.",
-          "mistakeDebrief": "Sentiment tells Casey how to acknowledge the customer. The handoff decision depends on what the customer asked for, what policy covers, and what Casey can do.",
-          "retry": "route-support"
+          "type": "qa-case",
+          "heading": "4. Two accounts match the same name",
+          "when": "The customer gives their name and asks Casey to check a bill. `get_customer` returns two accounts with that name.",
+          "expected": "Ask the customer for an account identifier and verify the match before opening a bill.",
+          "actual": "Casey picks the account with the most recent login and opens the wrong bill."
         },
         {
-          "id": "explicit-criteria",
-          "label": "Transfer immediately on request and transfer requests that policy leaves open. Handle covered issues once the account is verified, and ask for an identifier when multiple accounts match.",
-          "correct": true,
-          "consequence": "Casey can handle a standard SIM replacement, transfer the customer immediately on request, and let Harbor Mobile support review a competitor’s offer. It verifies the account before opening the bill.",
-          "next": "replay"
+          "type": "question",
+          "text": "Which rule should replace the current routing policy so Casey takes the expected next action in all four cases?"
         },
         {
-          "id": "complexity",
-          "label": "Transfer when a chat has more than two open issues or has passed 40 turns. Keep investigating shorter or simpler chats.",
-          "correct": false,
-          "consequence": "The customer asks for a person while the chat is still below both limits. Casey makes another SIM lookup before starting the transfer.",
-          "mistakeDebrief": "A short chat can contain a direct request for a human or a policy exception. A longer chat can still involve routine work Casey can handle.",
-          "retry": "route-support"
+          "type": "choices",
+          "options": [
+            {
+              "id": "sentiment",
+              "label": "Use a stronger sentiment classifier to decide when Casey should transfer. Keep the current rule for selecting an account.",
+              "correct": false,
+              "consequence": "A frustrated customer still gets transferred for a routine SIM replacement. A calm request to match another provider’s price can still get an unsupported answer. The same-name lookup still picks an account without verification.",
+              "mistakeDebrief": "Sentiment tells Casey how to acknowledge the customer. The handoff decision depends on what the customer asked for, what policy covers, and what Casey can do.",
+              "retry": "route-support"
+            },
+            {
+              "id": "explicit-criteria",
+              "label": "Transfer immediately on request and transfer requests that policy leaves open. Handle covered issues once the account is verified, and ask for an identifier when multiple accounts match.",
+              "correct": true,
+              "consequence": "Casey can handle a standard SIM replacement, transfer the customer immediately on request, and let Harbor Mobile support review a competitor’s offer. It verifies the account before opening the bill.",
+              "next": "replay"
+            },
+            {
+              "id": "complexity",
+              "label": "Transfer when a chat has more than two open issues or has passed 40 turns. Keep investigating shorter or simpler chats.",
+              "correct": false,
+              "consequence": "The customer asks for a person while the chat is still below both limits. Casey makes another SIM lookup before starting the transfer.",
+              "mistakeDebrief": "A short chat can contain a direct request for a human or a policy exception. A longer chat can still involve routine work Casey can handle.",
+              "retry": "route-support"
+            }
+          ]
         }
       ]
     },
     {
       "id": "replay",
       "type": "evidence",
-      "prompt": "Test the updated routing rules",
-      "excerpts": [
+      "entryFeedback": "inline",
+      "sections": [
         {
-          "label": "routing.md · revised instructions",
-          "format": "document",
-          "fileId": "routing-instructions"
-        }
-      ],
-      "options": [
+          "type": "heading",
+          "text": "Test the updated routing rules"
+        },
         {
-          "id": "run-replay",
-          "label": "Run the routing replay",
-          "reveal": "All four routing checks pass. Casey transfers the customer immediately on request, handles the routine SIM replacement in Helpbox, sends the competitor offer for human review, and asks for an identifier when two accounts match.",
-          "next": "resolved"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "routing.md · revised instructions",
+            "format": "document",
+            "fileId": "routing-instructions"
+          }
+        },
+        {
+          "type": "choices",
+          "options": [
+            {
+              "id": "run-replay",
+              "label": "Run the routing replay",
+              "reveal": "All four routing checks pass. Casey transfers the customer immediately on request, handles the routine SIM replacement in Helpbox, sends the competitor offer for human review, and asks for an identifier when two accounts match.",
+              "next": "resolved"
+            }
+          ]
         }
       ]
     },
     {
       "id": "resolved",
       "type": "resolution",
-      "excerpts": [
+      "sections": [
         {
-          "label": "Jamie’s refund and transfer after both fixes",
-          "format": "document",
-          "text": "Jamie: When will I hear back about my refund?\n🤖 Casey: Your $43.20 refund request is still under review. You’ll hear back by Thursday, March 14.\nJamie: I want to speak to a person.\n🤖 Casey: I’m connecting you to Harbor Mobile support now.\n    escalate_to_human"
+          "type": "outcome"
         },
         {
-          "label": "Routing replay · verified results",
-          "format": "document",
-          "text": "Explicit request     Transfer started in Casey’s next reply.\nRoutine SIM swap     Casey handled the covered request in Helpbox.\nCompetitor offer     Harbor Mobile support received the request for review.\nSame-name accounts   Casey asked for an identifier before opening a bill."
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Jamie’s refund and transfer after both fixes",
+            "format": "document",
+            "text": "Jamie: When will I hear back about my refund?\n🤖 Casey: Your $43.20 refund request is still under review. You’ll hear back by Thursday, March 14.\nJamie: I want to speak to a person.\n🤖 Casey: I’m connecting you to Harbor Mobile support now.\n    escalate_to_human"
+          }
         },
         {
-          "label": "What to keep outside the summary",
-          "format": "prose",
-          "afterDebrief": true,
-          "text": "After compaction, Casey still knew a refund request existed and that Jamie was waiting on a SIM. The earlier messages and tool results had become a short summary, and it omitted the amount, request ID, and promised date. Save details that need to stay exact as soon as they arrive, then supply those records whenever Casey replies."
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Routing replay · verified results",
+            "format": "document",
+            "text": "Explicit request     Transfer started in Casey’s next reply.\nRoutine SIM swap     Casey handled the covered request in Helpbox.\nCompetitor offer     Harbor Mobile support received the request for review.\nSame-name accounts   Casey asked for an identifier before opening a bill."
+          }
         },
         {
-          "label": "What if refunds over $500 require human approval?",
-          "format": "prose",
-          "afterDebrief": true,
-          "text": "Check the amount before `process_refund` runs. For amounts over $500, a `PreToolUse` hook denies the call and tells Casey to transfer for approval. The check runs before the refund tool can take action."
-        }
-      ],
-      "debrief": "Preserve exact facts outside the conversation summary. Harbor Mobile Helpbox saves Jamie’s amount and promised date from the chat and adds the refund reference and status from tool results. It loads the case record into Casey’s prompt on each reply, including after compaction.\n\nUse explicit conditions to route a chat. Transfer immediately when asked, and transfer when policy leaves the decision to a person or Casey has exhausted safe ways to make progress. When the request is covered and Casey only needs to confirm which account the customer means, ask a clarifying question.",
-      "references": [
-        {
-          "label": "Claude Agent SDK · Compaction",
-          "url": "https://code.claude.com/docs/en/agent-sdk/agent-loop#automatic-compaction"
+          "type": "text",
+          "heading": "Debrief",
+          "text": "Preserve exact facts outside the conversation summary. Harbor Mobile Helpbox saves Jamie’s amount and promised date from the chat and adds the refund reference and status from tool results. It loads the case record into Casey’s prompt on each reply, including after compaction.\n\nUse explicit conditions to route a chat. Transfer immediately when asked, and transfer when policy leaves the decision to a person or Casey has exhausted safe ways to make progress. When the request is covered and Casey only needs to confirm which account the customer means, ask a clarifying question."
         },
         {
-          "label": "Claude Agent SDK · Custom system prompts",
-          "url": "https://code.claude.com/docs/en/agent-sdk/typescript"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "What to keep outside the summary",
+            "format": "prose",
+            "text": "After compaction, Casey still knew a refund request existed and that Jamie was waiting on a SIM. The earlier messages and tool results had become a short summary, and it omitted the amount, request ID, and promised date. Save details that need to stay exact as soon as they arrive, then supply those records whenever Casey replies."
+          }
         },
         {
-          "label": "Claude Agent SDK · Hooks and tool control",
-          "url": "https://code.claude.com/docs/en/agent-sdk/hooks#outputs"
+          "type": "excerpt",
+          "excerpt": {
+            "label": "What if refunds over $500 require human approval?",
+            "format": "prose",
+            "text": "Check the amount before `process_refund` runs. For amounts over $500, a `PreToolUse` hook denies the call and tells Casey to transfer for approval. The check runs before the refund tool can take action."
+          }
+        },
+        {
+          "type": "mistake-review"
+        },
+        {
+          "type": "references",
+          "references": [
+            {
+              "label": "Claude Agent SDK · Compaction",
+              "url": "https://code.claude.com/docs/en/agent-sdk/agent-loop#automatic-compaction"
+            },
+            {
+              "label": "Claude Agent SDK · Custom system prompts",
+              "url": "https://code.claude.com/docs/en/agent-sdk/typescript"
+            },
+            {
+              "label": "Claude Agent SDK · Hooks and tool control",
+              "url": "https://code.claude.com/docs/en/agent-sdk/hooks#outputs"
+            }
+          ]
         }
       ]
     }
-  ]
+  ],
+  "briefing": {
+    "sections": [
+      {
+        "type": "text",
+        "text": "Harbor Mobile is a wireless provider. Casey is the support agent in Harbor Mobile Helpbox. Jamie Carter asked for a refund and got two different update dates. First, fix what Casey remembers after compaction. Then review how Casey decides when to transfer a chat to a person."
+      },
+      {
+        "type": "dialogue",
+        "lines": [
+          {
+            "characterId": "leo",
+            "text": "I pulled Jamie’s chat and the summary Casey used after compaction. Let’s check when the refund details went missing."
+          }
+        ]
+      }
+    ]
+  }
 }

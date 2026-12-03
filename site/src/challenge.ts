@@ -1,5 +1,5 @@
-import type { Mode as InspectionMode } from "./session-view.ts";
-import type { CommitResource, Excerpt, ReviewThread, Scenario, Step } from "./study.js";
+import type { Section } from "./challenge-scene.ts";
+import type { CommitResource, Excerpt, InspectionMode, ReviewThread, Scenario, Step } from "./study.js";
 
 type Mistake = {
   stepId: string;
@@ -15,6 +15,7 @@ type Feedback = {
 };
 
 export type Debrief = {
+  scene?: Section[];
   consequence: string;
   debrief: string;
   references: { label: string; url: string }[];
@@ -153,8 +154,9 @@ export class ChallengeVisit {
     const next = stepById(scenario, option.next);
     attempt.step = next;
     if (next.type === "decision" || (next.type === "evidence" && !next.sceneId)) {
-      attempt.feedback = { kind: "correct", text: next.context ? undefined : option.consequence };
-      attempt.phase = next.type === "decision" && !next.context ? "finding" : "choices";
+      const mode = next.entryFeedback ?? (next.context ? "authored" : next.type === "decision" ? "continue" : "inline");
+      attempt.feedback = { kind: "correct", text: mode === "authored" ? undefined : option.consequence };
+      attempt.phase = mode === "continue" ? "finding" : "choices";
       return;
     }
     if (next.type !== "resolution") throw new Error(`Invalid decision target in ${scenario.id}`);
@@ -166,7 +168,7 @@ export class ChallengeVisit {
     attempt.step = step;
     attempt.phase = "resolved";
     this.archive.set(attempt.scenario.id, {
-      consequence, debrief: step.debrief, review: step.review, commit: step.resources?.commit,
+      scene: step.scene, consequence, debrief: step.debrief, review: step.review, commit: step.resources?.commit,
       excerpts: step.excerpts, references: step.references, mistakes: [...attempt.mistakes],
     });
   }

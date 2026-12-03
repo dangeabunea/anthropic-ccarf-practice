@@ -1,150 +1,55 @@
 import type { ChallengeVisit, Debrief } from "./challenge.ts";
-import { reviewPayload } from "./study.ts";
-import type { Catalog, DialogueLine, Excerpt, Fix, ReviewThread, Scenario, Step, SupportTicket } from "./study.ts";
-import { escapeHtml, formatted } from "./markup.ts";
+import type { Catalog, Scenario, Step } from "./study.ts";
+import { escapeHtml } from "./markup.ts";
 import { challengeHash, type MailboxContext } from "./mailbox-route.ts";
 import { domains, retroIcon } from "./navigation.ts";
-import { committedFile, sessionView } from "./session-view.ts";
-
-type Character = Catalog["characters"][number];
-type PlayableStep = Exclude<Step, { type: "resolution" } | { sceneId: "terminal" }>;
+import { focusTarget, portrait, renderScene } from "./challenge-sections.ts";
+import type { Section } from "./challenge-scene.ts";
 
 export const challengeInboxTitle = "Challenge Inbox";
 
-const focusTarget = 'tabindex="-1" data-challenge-focus';
-
-function action(label: string, id: string, style = "primary", value = "") {
-  return `<button type="button" class="button ${style}" data-action="challenge-${id}" value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+function excerpts(items: Extract<Step, { type: "resolution" }>["excerpts"] = []): Section[] {
+  return items.map(excerpt => ({ type: "excerpt", excerpt }));
 }
 
-function choice(option: Pick<Fix, "id" | "label" | "snippet">) {
-  const { id, label, snippet } = option;
-  const text = formatted(label);
-  const code = snippet ? `<code class="case-choice-code">${snippet.highlightedHtml ?? escapeHtml(snippet.text)}</code>` : "";
-  const content = snippet && !snippet.collapsible ? `<span>${text}</span>${code}` : text;
-  const button = `<button type="button" class="button secondary" data-action="challenge-choice" value="${escapeHtml(id)}">${content}</button>`;
-  if (!snippet?.collapsible) return button;
-  const summaryLabel = escapeHtml(`Code for ${label.replace(/`([^`]+)`/g, "$1")}`);
-  return `<div class="case-choice-with-preview">${button}
-    <details class="case-choice-code-details"><summary aria-label="${summaryLabel}">Code</summary>${code}</details></div>`;
-}
+function legacyStep(step: Exclude<Step, { type: "resolution" }>): Section[] {
+  if (step.type === "evidence" && step.sceneId === "terminal") return [{ type: "terminal", terminal: step }];
 
-function portrait(character: Character) {
-  return `<img class="case-portrait" alt="" src="./${escapeHtml(character.portrait)}" width="64" height="64">`;
-}
-
-const reportTitles = { evidence: "Evidence", correct: "Correct", incorrect: "Incorrect", hint: "Hint" };
-
-function report(kind: keyof typeof reportTitles, text?: string, focus = true) {
-  return `<section class="case-report" data-kind="${kind}" ${focus ? focusTarget : ""}><h2>${reportTitles[kind]}</h2>${text ? `<p>${formatted(text)}</p>` : ""}</section>`;
-}
-
-function excerptContent({ format, text, highlightedHtml, highlightedLines }: Excerpt) {
-  if (format === "diff") return text.split("\n").map((line, index) => {
-    const style = line.startsWith("+") ? "diff-added" : line.startsWith("-") ? "diff-removed" : "diff-context";
-    return `<span class="${style}">${highlightedLines?.[index] ?? escapeHtml(line)}</span>`;
-  }).join("\n");
-  if (format) return `<code class="case-source-code">${highlightedHtml ?? escapeHtml(text)}</code>`;
-  return escapeHtml(text);
-}
-
-function excerpt(item: Excerpt) {
-  const label = escapeHtml(item.label);
-  if (item.format === "document") {
-    return `<details class="case-document"${item.collapsible ? "" : " open"}><summary>${label}</summary><pre tabindex="0">${escapeHtml(item.text)}</pre></details>`;
+  const content: Section[] = [];
+  if (step.context) content.push({ type: "text", text: step.context });
+  const control: Section = { type: "choices", options: step.options };
+  if (step.type === "evidence") {
+    if (step.ticket) content.push({ type: "support-ticket", ticket: step.ticket });
+    if (step.dialogue) content.push({ type: "dialogue", lines: step.dialogue });
+    return [{ type: "heading", text: step.prompt }, ...content, ...excerpts(step.excerpts), control];
   }
-  if (item.format === "prose") {
-    const body = `<p>${formatted(item.text)}</p>`;
-    return item.collapsible
-      ? `<details class="case-note"><summary>${label}</summary>${body}</details>`
-      : `<aside class="case-note"><strong><span aria-hidden="true">ⓘ</span> ${label}</strong>${body}</aside>`;
-  }
-  const content = excerptContent(item);
-  return item.collapsible
-    ? `<details class="case-excerpt-block case-log"><summary>${label}</summary><pre tabindex="0">${content}</pre></details>`
-    : `<figure class="case-excerpt-block"><figcaption>${label}</figcaption><pre>${content}</pre></figure>`;
+  if (step.title) content.unshift({ type: "heading", text: step.title });
+  content.push(...(step.sections ?? excerpts(step.excerpts)));
+  content.push({ type: "question", text: step.prompt });
+  content.push(step.fields
+    ? { type: "field-selection", fields: step.fields, requiredFields: step.requiredFields! }
+    : control);
+  return content;
 }
 
-function renderExcerpt(item: Excerpt) {
-  const intro = item.intro ? `<p>${formatted(item.intro)}</p>` : "";
-  return intro + excerpt(item);
-}
-
-function renderExcerpts(excerpts: Excerpt[] = []) {
-  return excerpts.map(renderExcerpt).join("");
-}
-
-function supportTicket(ticket: SupportTicket) {
-  return `<article class="support-ticket" aria-label="Support ticket">
-    <header><span>Support ticket · ${escapeHtml(ticket.key)}</span><strong>${escapeHtml(ticket.status)}</strong></header>
-    <section class="ticket-body"><h3>${escapeHtml(ticket.title)}</h3>
-      <dl><div><dt>Reported by</dt><dd>${escapeHtml(ticket.reporter)}</dd></div>
-      ${ticket.priority ? `<div><dt>Priority</dt><dd>${escapeHtml(ticket.priority)} priority</dd></div>` : ""}</dl>
-      ${ticket.description ? `<h4>Description</h4><p>${formatted(ticket.description)}</p>` : ""}
-      ${ticket.attachments?.length ? `<section><h4>Attachments</h4>${renderExcerpts(ticket.attachments)}</section>` : ""}
-    </section>
-    <section class="ticket-comments"><h4>Comments</h4><ol>${ticket.activity.map(entry =>
-      `<li><strong>${escapeHtml(entry.author)}</strong><p>${formatted(entry.text)}</p></li>`).join("")}</ol></section>
-  </article>`;
-}
-
-function dialogueLine(character: Character, message: string) {
-  return `<div class="case-dialogue-line">${portrait(character)}<div>
-    <strong>${escapeHtml(character.name)}</strong><p>${formatted(message)}</p></div></div>`;
-}
-
-function reviewThread(review: ReviewThread, replyAuthor: Character) {
-  const { file, line, severity, message } = review;
-  return `<section class="case-thread" aria-label="Pull request review">
-    <h3>PR #${review.pullRequest} · Files changed</h3>
-    <div class="case-file-heading">${escapeHtml(file)}</div>
-    <pre class="case-added-line"><span>Line ${line}</span> + ${review.highlightedCode ?? escapeHtml(review.code)}</pre>
-    <div class="case-thread-body"><strong>${escapeHtml(review.bot)}</strong>
-      <span class="case-severity">${escapeHtml(severity)}</span><p>${formatted(message)}</p>
-      ${dialogueLine(replyAuthor, review.reply.text)}</div>
-  </section><details class="case-payload"><summary>Inspect CI response</summary>
-    ${excerpt({ label: "review.json · excerpt", format: "json", text: reviewPayload(review), highlightedHtml: review.highlightedPayload })}</details>`;
-}
-
-function debrief(result: Debrief, scenarioId: string, thread: string, context: MailboxContext, correct: boolean) {
-  return `<h2 class="case-resolved" ${focusTarget}>Challenge resolved</h2>
-    ${thread}
-    ${correct ? report("correct", result.consequence, false) : `<p>${formatted(result.consequence)}</p>`}
-    ${renderExcerpts(result.excerpts?.filter(item => !item.afterDebrief))}
-    <h3>Debrief</h3><p>${formatted(result.debrief)}</p>
-    ${renderExcerpts(result.excerpts?.filter(item => item.afterDebrief))}
-    ${result.mistakes.map(mistake => `<section class="case-mistake"><h3>${formatted(mistake.label)}</h3>
-      <p>${formatted(mistake.consequence)}</p><p>${formatted(mistake.mistakeDebrief)}</p></section>`).join("")}
-    <div class="case-sources">${result.references.map(ref => `<a class="text-link" href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.label)} ↗</a>`).join("")}</div>
-    <div class="actions"><a class="button primary" href="${challengeHash(context)}">Return to ${context.archive ? "Archive" : "inbox"}</a>
-      ${action("Replay challenge", "replay", "secondary", scenarioId)}</div>`;
+function positionStep(sections: Section[], decision: boolean, focus: boolean): Section[] {
+  const [first, ...rest] = sections;
+  if (!decision) return first.type === "heading" ? [{ ...first, focus }, ...rest] : sections;
+  const title = first.type === "heading" ? first : undefined;
+  const body = title ? rest : sections;
+  const questionAt = body.findIndex(section => section.type === "question");
+  const evidence = body.slice(0, questionAt);
+  const question = body[questionAt] as Section<"question">;
+  const positioned: Section[] = title ? [{ ...title, focus }] : [];
+  if (evidence.length) positioned.push({ type: "evidence-group", sections: evidence, focus: focus && !title });
+  positioned.push({ ...question, level: title ? 3 : 2, focus: focus && !title && !evidence.length });
+  return [...positioned, ...body.slice(questionAt + 1)];
 }
 
 export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "characters">, visit: ChallengeVisit) {
   const scenarios = new Map(catalog.scenarios.map(scenario => [scenario.id, scenario]));
   const characters = new Map(catalog.characters.map(character => [character.id, character]));
   const names = new Map(catalog.characters.map(character => [character.id, character.name]));
-
-  function renderDialogue(lines: DialogueLine[]) {
-    return `<div class="case-dialogue">${lines.map(line => dialogueLine(characters.get(line.characterId)!, line.text)).join("")}</div>`;
-  }
-
-  function stepPrompt(step: PlayableStep, focus = true) {
-    const ticket = step.type === "evidence" && step.ticket ? supportTicket(step.ticket) : "";
-    const sections = step.type === "decision" && step.sections
-      ? step.sections.map(section => section.type === "dialogue"
-        ? renderDialogue(section.lines) : renderExcerpt(section.excerpt)).join("")
-      : renderExcerpts(step.excerpts);
-    const dialogue = step.type === "evidence" && step.dialogue ? renderDialogue(step.dialogue) : "";
-    const evidence = (step.context ? `<p>${formatted(step.context)}</p>` : "") + ticket + dialogue + sections;
-    if (step.type === "evidence") return `<h2 ${focus ? focusTarget : ""}>${formatted(step.prompt)}</h2>${evidence}`;
-
-    const title = step.title ? `<h2 ${focus ? focusTarget : ""}>${formatted(step.title)}</h2>` : "";
-    const focusBody = focus && !title ? focusTarget : "";
-    const questionTag = title ? "h3" : "h2";
-    const body = evidence ? `<div class="case-decision-evidence" ${focusBody}>${evidence}</div>` : "";
-    return `${title}${body}<${questionTag}${!body && focusBody ? " " + focusBody : ""}>${formatted(step.prompt)}</${questionTag}>`;
-  }
 
   function emptyFolder({ domain, archive }: MailboxContext, publishedCount: number) {
     if (!publishedCount && domain) {
@@ -193,47 +98,65 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
   }
 
   function briefing(scenario: Scenario) {
-    const sender = characters.get(scenario.senderId)!;
-    const teammates = scenario.characterIds.filter(id => id !== scenario.senderId).map(id => characters.get(id)!);
-    return `<header class="case-author">${portrait(sender)}<div><p class="case-sender">From</p><strong>${escapeHtml(sender.name)}</strong></div></header>
-      <p>${formatted(scenario.briefing)}</p>
-      ${scenario.dialogue ? renderDialogue(scenario.dialogue)
-        : teammates.length ? `<div class="case-team">Also involved ${teammates.map(teammate => `<span>${portrait(teammate)}${escapeHtml(teammate.name)}</span>`).join("")}</div>` : ""}
-      <div class="actions">${action("Begin investigation", "begin")}</div>`;
+    const content: Section[] = scenario.briefingScene ?? [
+      { type: "text", text: scenario.briefing },
+      ...(scenario.dialogue ? [{ type: "dialogue" as const, lines: scenario.dialogue }] : []),
+    ];
+    return renderScene([
+      { type: "sender", characterId: scenario.senderId },
+      ...content,
+      ...(content.some(section => section.type === "dialogue") ? [] : [{
+        type: "cast" as const, characterIds: scenario.characterIds.filter(id => id !== scenario.senderId),
+      }]),
+      { type: "actions", actions: [{ label: "Begin investigation", id: "begin" }] },
+    ], { characters });
   }
 
   function investigation(attempt: NonNullable<ChallengeVisit["attempt"]>) {
     const { phase, step, feedback } = attempt;
+    const sections: Section[] = [];
+    if (feedback && phase !== "recovery") sections.push({ type: "feedback", ...feedback, focus: true });
     if (phase === "finding") {
-      return `${feedback ? report(feedback.kind, feedback.text) : ""}
-        <div class="actions">${action("Continue", "continue")}</div>`;
-    }
-    if (phase === "recovery" && step.type === "decision") {
+      sections.push({ type: "actions", actions: [{ label: "Continue", id: "continue" }] });
+    } else if (phase === "recovery" && step.type === "decision") {
       const hint = attempt.hinted.has(step.id);
-      return `${report("incorrect", feedback?.text, !hint)}
-        ${hint ? report("hint", step.hint) : ""}<div class="actions">${action("Try again", "retry")}
-        ${hint ? "" : action("Show a hint", "hint", "secondary")}</div>`;
+      sections.push({ type: "feedback", kind: "incorrect", text: feedback?.text, focus: !hint });
+      if (hint) sections.push({ type: "feedback", kind: "hint", text: step.hint, focus: true });
+      sections.push({ type: "actions", actions: [
+        { label: "Try again", id: "retry" },
+        ...(hint ? [] : [{ label: "Show a hint", id: "hint", style: "secondary" }]),
+      ] });
+    } else if (step.type !== "resolution") {
+      sections.push(...positionStep(step.scene ?? legacyStep(step), step.type === "decision", !feedback));
+      if (step.type === "evidence" && step.sceneId === "terminal") {
+        sections.push({ type: "actions", actions: [{ id: "finish-inspection", label: "Choose a fix" }] });
+      }
     }
-    if (step.type === "resolution") return "";
-    if (step.type === "evidence" && step.sceneId === "terminal") {
-      return sessionView(step, names, attempt.sessionId, attempt.inspectionMode);
-    }
-    const confirmation = feedback ? report(feedback.kind, feedback.text) : "";
-    const prompt = stepPrompt(step, !feedback);
-    if (step.type === "decision" && step.fields) {
-      return `${confirmation}${prompt}<form data-challenge-fields><fieldset><legend>Select ${step.requiredFields!.length} fields</legend>
-        ${step.fields.map(field => `<label><input type="checkbox" name="field" value="${escapeHtml(field)}"> ${escapeHtml(field)}</label>`).join("")}
-        </fieldset><button class="button primary">Apply schema and run review</button></form>`;
-    }
-    return `${confirmation}
-      ${prompt}
-      <div class="case-options">${step.options.map(choice).join("")}</div>`;
+    return renderScene(sections, { characters, names, sessionId: attempt.sessionId, inspectionMode: attempt.inspectionMode });
   }
 
   function savedDebrief(result: Debrief, id: string, context: MailboxContext, correct = false) {
-    const thread = result.review ? reviewThread(result.review, characters.get(result.review.reply.characterId)!) : "";
-    const file = result.commit ? committedFile(result.commit) : "";
-    return debrief(result, id, thread + file, context, correct);
+    const outcome: Section = { type: "outcome", text: result.consequence, correct };
+    const mistakes: Section = { type: "mistake-review", mistakes: result.mistakes };
+    const content: Section[] = result.scene?.map(section =>
+      section.type === "outcome" ? outcome : section.type === "mistake-review" ? mistakes : section) ?? [
+      ...(result.review ? [{ type: "pull-request-review" as const, review: result.review }] : []),
+      ...(result.commit ? [{ type: "commit-preview" as const, commit: result.commit }] : []),
+      outcome,
+      ...excerpts(result.excerpts?.filter(item => !item.afterDebrief)),
+      { type: "text", heading: "Debrief", text: result.debrief },
+      ...excerpts(result.excerpts?.filter(item => item.afterDebrief)),
+      mistakes,
+      { type: "references", references: result.references },
+    ];
+    return renderScene([
+      { type: "heading", text: "Challenge resolved", resolved: true, focus: true },
+      ...content,
+      { type: "actions", actions: [
+        { label: context.archive ? "Return to Archive" : "Return to inbox", href: challengeHash(context) },
+        { label: "Replay challenge", id: "replay", style: "secondary", value: id },
+      ] },
+    ], { characters });
   }
 
   function render(id?: string, context: MailboxContext = {}) {

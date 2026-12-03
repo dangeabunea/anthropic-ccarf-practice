@@ -1,7 +1,7 @@
 import { escapeHtml, formatted } from "./markup.ts";
-import type { CommitResource, SceneFile, TerminalStep } from "./study.ts";
+import type { CommitResource, InspectionMode, SceneFile, TerminalStep } from "./study.ts";
 
-export type Mode = "prompt" | "context" | "all" | `file-${number}`;
+export type Mode = InspectionMode;
 
 function fileContent(file: SceneFile) {
   return file.highlightedHtml ? `<code class="case-source-code">${file.highlightedHtml}</code>` : escapeHtml(file.text);
@@ -11,7 +11,7 @@ function inspect(value: Mode, label: string) {
   return `<button type="button" class="terminal-command" data-action="challenge-inspect" value="${value}">${escapeHtml(label)}</button>`;
 }
 
-export function sessionView(step: TerminalStep, names: Map<string, string>, sessionId: string, mode: Mode) {
+export function sessionView(step: Pick<TerminalStep, "title" | "prompt" | "resources">, names: Map<string, string>, sessionId: string, mode: Mode) {
   const workspace = step.resources;
   const session = workspace.sessions.find(item => item.characterId === sessionId)!;
   const sessions = workspace.sessions.map(({ characterId }) =>
@@ -34,8 +34,7 @@ export function sessionView(step: TerminalStep, names: Map<string, string>, sess
     <div class="terminal-switcher" role="group" aria-label="Developer sessions">${sessions.join("")}</div>
     <figure class="case-excerpt-block case-terminal" tabindex="-1" data-challenge-focus>
       <figcaption>${escapeHtml(names.get(sessionId)!)} · Claude Code <span>${escapeHtml(workspace.root)}/</span></figcaption>
-      <div class="terminal-output">${output}</div></figure>
-    <div class="actions"><button type="button" class="button primary" data-action="challenge-finish-inspection">Choose a fix</button></div>`;
+      <div class="terminal-output">${output}</div></figure>`;
 }
 
 export function committedFile(commit: CommitResource) {

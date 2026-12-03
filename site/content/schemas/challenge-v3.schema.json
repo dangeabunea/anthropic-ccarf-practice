@@ -1,0 +1,599 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CCAR-F challenge with ordered scene sections (v3)",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor association with the versioned authoring schema."
+    },
+    "id": {
+      "$ref": "challenge-v1.schema.json#/$defs/id"
+    },
+    "domainId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "title": {
+      "$ref": "challenge-v1.schema.json#/$defs/text"
+    },
+    "difficulty": {
+      "$ref": "challenge-v1.schema.json#/$defs/text"
+    },
+    "objectiveIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "challenge-v1.schema.json#/$defs/text"
+      },
+      "uniqueItems": true
+    },
+    "senderId": {
+      "$ref": "challenge-v1.schema.json#/$defs/id"
+    },
+    "characterIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "challenge-v1.schema.json#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "minutes": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "start": {
+      "$ref": "challenge-v1.schema.json#/$defs/id"
+    },
+    "schemaVersion": {
+      "const": 3
+    },
+    "briefing": {
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      },
+      "minItems": 1
+    },
+    "resources": {
+      "$ref": "challenge-v2.schema.json#/properties/resources"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "domainId",
+    "title",
+    "difficulty",
+    "objectiveIds",
+    "senderId",
+    "characterIds",
+    "minutes",
+    "briefing",
+    "start",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "heading": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "heading"
+        },
+        "text": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "heading": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "question": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "question"
+        },
+        "text": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "dialogue": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dialogue"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "challenge-v1.schema.json#/$defs/dialogueLine"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "type",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "excerpt": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "excerpt"
+        },
+        "excerpt": {
+          "allOf": [
+            {
+              "$ref": "challenge-v1.schema.json#/$defs/excerpt"
+            },
+            {
+              "not": {
+                "required": [
+                  "afterDebrief"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "excerpt"
+      ],
+      "additionalProperties": false
+    },
+    "support-ticket": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "support-ticket"
+        },
+        "ticket": {
+          "allOf": [
+            {
+              "$ref": "challenge-v1.schema.json#/$defs/supportTicket"
+            },
+            {
+              "properties": {
+                "attachments": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "challenge-v1.schema.json#/$defs/excerpt"
+                      },
+                      {
+                        "not": {
+                          "required": [
+                            "afterDebrief"
+                          ],
+                          "type": "object"
+                        }
+                      }
+                    ]
+                  },
+                  "minItems": 1
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "ticket"
+      ],
+      "additionalProperties": false
+    },
+    "qa-case": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qa-case"
+        },
+        "heading": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "when": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "expected": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "actual": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "type",
+        "when",
+        "expected"
+      ],
+      "additionalProperties": false
+    },
+    "terminal": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "terminal"
+        },
+        "title": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "prompt": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "resources": {
+          "$ref": "challenge-v2.schema.json#/$defs/inspection/properties/resources"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "prompt",
+        "resources"
+      ],
+      "additionalProperties": false
+    },
+    "choices": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "choices"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "challenge-v1.schema.json#/$defs/evidenceChoice"
+              },
+              {
+                "$ref": "challenge-v1.schema.json#/$defs/correctFix"
+              },
+              {
+                "$ref": "challenge-v1.schema.json#/$defs/incorrectFix"
+              }
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "type",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "field-selection": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "field-selection"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "challenge-v1.schema.json#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "requiredFields": {
+          "type": "array",
+          "items": {
+            "$ref": "challenge-v1.schema.json#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "challenge-v1.schema.json#/$defs/correctFix"
+              },
+              {
+                "$ref": "challenge-v1.schema.json#/$defs/incorrectFix"
+              }
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "type",
+        "fields",
+        "requiredFields",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "pull-request-review": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "pull-request-review"
+        },
+        "review": {
+          "$ref": "challenge-v1.schema.json#/$defs/review"
+        }
+      },
+      "required": [
+        "type",
+        "review"
+      ],
+      "additionalProperties": false
+    },
+    "commit-preview": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "commit-preview"
+        },
+        "commit": {
+          "$ref": "challenge-v2.schema.json#/$defs/resolution/properties/resources/properties/commit"
+        }
+      },
+      "required": [
+        "type",
+        "commit"
+      ],
+      "additionalProperties": false
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "outcome"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "mistake-review": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "mistake-review"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "references": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "references"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "challenge-v1.schema.json#/$defs/reference"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "type",
+        "references"
+      ],
+      "additionalProperties": false
+    },
+    "section": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/heading"
+        },
+        {
+          "$ref": "#/$defs/text"
+        },
+        {
+          "$ref": "#/$defs/question"
+        },
+        {
+          "$ref": "#/$defs/dialogue"
+        },
+        {
+          "$ref": "#/$defs/excerpt"
+        },
+        {
+          "$ref": "#/$defs/support-ticket"
+        },
+        {
+          "$ref": "#/$defs/qa-case"
+        },
+        {
+          "$ref": "#/$defs/terminal"
+        },
+        {
+          "$ref": "#/$defs/choices"
+        },
+        {
+          "$ref": "#/$defs/field-selection"
+        },
+        {
+          "$ref": "#/$defs/pull-request-review"
+        },
+        {
+          "$ref": "#/$defs/commit-preview"
+        },
+        {
+          "$ref": "#/$defs/outcome"
+        },
+        {
+          "$ref": "#/$defs/mistake-review"
+        },
+        {
+          "$ref": "#/$defs/references"
+        }
+      ],
+      "type": "object",
+      "discriminator": {
+        "propertyName": "type"
+      }
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "challenge-v1.schema.json#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "evidence",
+            "decision",
+            "terminal",
+            "resolution"
+          ]
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          },
+          "minItems": 1
+        },
+        "hint": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "next": {
+          "$ref": "challenge-v1.schema.json#/$defs/id"
+        },
+        "entryFeedback": {
+          "enum": [
+            "authored",
+            "inline",
+            "continue"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "sections"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "decision"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hint"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "hint"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "terminal"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "next"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "next"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "terminal",
+                  "resolution"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "entryFeedback"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
