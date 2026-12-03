@@ -76,6 +76,15 @@ function init(catalog: Catalog) {
     }
   });
 
+  main.addEventListener("submit", event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-challenge-fields")) return;
+    event.preventDefault();
+    challenges.selectFields(new FormData(form).getAll("field").map(String));
+    render();
+    main.querySelector<HTMLElement>("[data-challenge-focus]")?.focus();
+  });
+
   main.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return;
     const control = event.target.closest<HTMLButtonElement>("button[data-action]");

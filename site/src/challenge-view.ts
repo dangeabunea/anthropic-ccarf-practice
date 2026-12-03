@@ -1,12 +1,13 @@
 import type { ChallengeVisit, Debrief } from "./challenge.ts";
-import type { Catalog, ReviewThread, Scenario, Step } from "./study.ts";
+import { reviewPayload } from "./study.ts";
+import type { Catalog, DialogueLine, Excerpt, Fix, ReviewThread, Scenario, Step, SupportTicket } from "./study.ts";
 import { escapeHtml, formatted } from "./markup.ts";
 import { challengeHash, type MailboxContext } from "./mailbox-route.ts";
 import { domains, retroIcon } from "./navigation.ts";
 import { committedFile, sessionView } from "./session-view.ts";
 
 type Character = Catalog["characters"][number];
-type PlayableStep = Exclude<Step, { type: "resolution" }>;
+type PlayableStep = Exclude<Step, { type: "resolution" } | { sceneId: "terminal" }>;
 
 export const challengeInboxTitle = "Challenge Inbox";
 
@@ -16,21 +17,75 @@ function action(label: string, id: string, style = "primary", value = "") {
   return `<button type="button" class="button ${style}" data-action="challenge-${id}" value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
 }
 
+function choice(option: Pick<Fix, "id" | "label" | "snippet">) {
+  const { id, label, snippet } = option;
+  const text = formatted(label);
+  const code = snippet ? `<code class="case-choice-code">${snippet.highlightedHtml ?? escapeHtml(snippet.text)}</code>` : "";
+  const content = snippet && !snippet.collapsible ? `<span>${text}</span>${code}` : text;
+  const button = `<button type="button" class="button secondary" data-action="challenge-choice" value="${escapeHtml(id)}">${content}</button>`;
+  if (!snippet?.collapsible) return button;
+  const summaryLabel = escapeHtml(`Code for ${label.replace(/`([^`]+)`/g, "$1")}`);
+  return `<div class="case-choice-with-preview">${button}
+    <details class="case-choice-code-details"><summary aria-label="${summaryLabel}">Code</summary>${code}</details></div>`;
+}
+
 function portrait(character: Character) {
   return `<img class="case-portrait" alt="" src="./${escapeHtml(character.portrait)}" width="64" height="64">`;
 }
 
-function report(title: string, text: string, focus = true) {
-  return `<section class="case-report" ${focus ? focusTarget : ""}><h2>${title}</h2><p>${formatted(text)}</p></section>`;
+const reportTitles = { evidence: "Evidence", correct: "Correct", incorrect: "Incorrect", hint: "Hint" };
+
+function report(kind: keyof typeof reportTitles, text?: string, focus = true) {
+  return `<section class="case-report" data-kind="${kind}" ${focus ? focusTarget : ""}><h2>${reportTitles[kind]}</h2>${text ? `<p>${formatted(text)}</p>` : ""}</section>`;
 }
 
-function excerpt(label: string, text: string) {
-  return `<figure class="case-excerpt-block"><figcaption>${escapeHtml(label)}</figcaption><pre>${escapeHtml(text)}</pre></figure>`;
+function excerptContent({ format, text, highlightedHtml, highlightedLines }: Excerpt) {
+  if (format === "diff") return text.split("\n").map((line, index) => {
+    const style = line.startsWith("+") ? "diff-added" : line.startsWith("-") ? "diff-removed" : "diff-context";
+    return `<span class="${style}">${highlightedLines?.[index] ?? escapeHtml(line)}</span>`;
+  }).join("\n");
+  if (format) return `<code class="case-source-code">${highlightedHtml ?? escapeHtml(text)}</code>`;
+  return escapeHtml(text);
 }
 
-function stepPrompt(step: PlayableStep, focus = true) {
-  return `<h2 ${focus ? focusTarget : ""}>${formatted(step.prompt)}</h2>
-    ${step.excerpts?.map(item => excerpt(item.label, item.text)).join("") ?? ""}`;
+function excerpt(item: Excerpt) {
+  const label = escapeHtml(item.label);
+  if (item.format === "document") {
+    return `<details class="case-document"${item.collapsible ? "" : " open"}><summary>${label}</summary><pre tabindex="0">${escapeHtml(item.text)}</pre></details>`;
+  }
+  if (item.format === "prose") {
+    const body = `<p>${formatted(item.text)}</p>`;
+    return item.collapsible
+      ? `<details class="case-note"><summary>${label}</summary>${body}</details>`
+      : `<aside class="case-note"><strong><span aria-hidden="true">ⓘ</span> ${label}</strong>${body}</aside>`;
+  }
+  const content = excerptContent(item);
+  return item.collapsible
+    ? `<details class="case-excerpt-block case-log"><summary>${label}</summary><pre tabindex="0">${content}</pre></details>`
+    : `<figure class="case-excerpt-block"><figcaption>${label}</figcaption><pre>${content}</pre></figure>`;
+}
+
+function renderExcerpt(item: Excerpt) {
+  const intro = item.intro ? `<p>${formatted(item.intro)}</p>` : "";
+  return intro + excerpt(item);
+}
+
+function renderExcerpts(excerpts: Excerpt[] = []) {
+  return excerpts.map(renderExcerpt).join("");
+}
+
+function supportTicket(ticket: SupportTicket) {
+  return `<article class="support-ticket" aria-label="Support ticket">
+    <header><span>Support ticket · ${escapeHtml(ticket.key)}</span><strong>${escapeHtml(ticket.status)}</strong></header>
+    <section class="ticket-body"><h3>${escapeHtml(ticket.title)}</h3>
+      <dl><div><dt>Reported by</dt><dd>${escapeHtml(ticket.reporter)}</dd></div>
+      ${ticket.priority ? `<div><dt>Priority</dt><dd>${escapeHtml(ticket.priority)} priority</dd></div>` : ""}</dl>
+      ${ticket.description ? `<h4>Description</h4><p>${formatted(ticket.description)}</p>` : ""}
+      ${ticket.attachments?.length ? `<section><h4>Attachments</h4>${renderExcerpts(ticket.attachments)}</section>` : ""}
+    </section>
+    <section class="ticket-comments"><h4>Comments</h4><ol>${ticket.activity.map(entry =>
+      `<li><strong>${escapeHtml(entry.author)}</strong><p>${formatted(entry.text)}</p></li>`).join("")}</ol></section>
+  </article>`;
 }
 
 function dialogueLine(character: Character, message: string) {
@@ -40,23 +95,24 @@ function dialogueLine(character: Character, message: string) {
 
 function reviewThread(review: ReviewThread, replyAuthor: Character) {
   const { file, line, severity, message } = review;
-  const payload = { structured_output: { findings: [{ file, line, severity, message }] } };
   return `<section class="case-thread" aria-label="Pull request review">
     <h3>PR #${review.pullRequest} · Files changed</h3>
     <div class="case-file-heading">${escapeHtml(file)}</div>
-    <pre class="case-added-line"><span>Line ${line}</span> + ${escapeHtml(review.code)}</pre>
+    <pre class="case-added-line"><span>Line ${line}</span> + ${review.highlightedCode ?? escapeHtml(review.code)}</pre>
     <div class="case-thread-body"><strong>${escapeHtml(review.bot)}</strong>
       <span class="case-severity">${escapeHtml(severity)}</span><p>${formatted(message)}</p>
       ${dialogueLine(replyAuthor, review.reply.text)}</div>
   </section><details class="case-payload"><summary>Inspect CI response</summary>
-    ${excerpt("review.json · excerpt", JSON.stringify(payload, null, 2))}</details>`;
+    ${excerpt({ label: "review.json · excerpt", format: "json", text: reviewPayload(review), highlightedHtml: review.highlightedPayload })}</details>`;
 }
 
-function debrief(result: Debrief, scenarioId: string, thread: string, context: MailboxContext) {
+function debrief(result: Debrief, scenarioId: string, thread: string, context: MailboxContext, correct: boolean) {
   return `<h2 class="case-resolved" ${focusTarget}>Challenge resolved</h2>
     ${thread}
-    <p>${formatted(result.consequence)}</p>
+    ${correct ? report("correct", result.consequence, false) : `<p>${formatted(result.consequence)}</p>`}
+    ${renderExcerpts(result.excerpts?.filter(item => !item.afterDebrief))}
     <h3>Debrief</h3><p>${formatted(result.debrief)}</p>
+    ${renderExcerpts(result.excerpts?.filter(item => item.afterDebrief))}
     ${result.mistakes.map(mistake => `<section class="case-mistake"><h3>${formatted(mistake.label)}</h3>
       <p>${formatted(mistake.consequence)}</p><p>${formatted(mistake.mistakeDebrief)}</p></section>`).join("")}
     <div class="case-sources">${result.references.map(ref => `<a class="text-link" href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.label)} ↗</a>`).join("")}</div>
@@ -68,6 +124,28 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
   const scenarios = new Map(catalog.scenarios.map(scenario => [scenario.id, scenario]));
   const characters = new Map(catalog.characters.map(character => [character.id, character]));
   const names = new Map(catalog.characters.map(character => [character.id, character.name]));
+
+  function renderDialogue(lines: DialogueLine[]) {
+    return `<div class="case-dialogue">${lines.map(line => dialogueLine(characters.get(line.characterId)!, line.text)).join("")}</div>`;
+  }
+
+  function stepPrompt(step: PlayableStep, focus = true) {
+    const ticket = step.type === "evidence" && step.ticket ? supportTicket(step.ticket) : "";
+    const sections = step.type === "decision" && step.sections
+      ? step.sections.map(section => section.type === "dialogue"
+        ? renderDialogue(section.lines) : renderExcerpt(section.excerpt)).join("")
+      : renderExcerpts(step.excerpts);
+    const dialogue = step.type === "evidence" && step.dialogue ? renderDialogue(step.dialogue) : "";
+    const evidence = (step.context ? `<p>${formatted(step.context)}</p>` : "") + ticket + dialogue + sections;
+    if (step.type === "evidence") return `<h2 ${focus ? focusTarget : ""}>${formatted(step.prompt)}</h2>${evidence}`;
+
+    const title = step.title ? `<h2 ${focus ? focusTarget : ""}>${formatted(step.title)}</h2>` : "";
+    const focusBody = focus && !title ? focusTarget : "";
+    const questionTag = title ? "h3" : "h2";
+    const body = evidence ? `<div class="case-decision-evidence" ${focusBody}>${evidence}</div>` : "";
+    return `${title}${body}<${questionTag}${!body && focusBody ? " " + focusBody : ""}>${formatted(step.prompt)}</${questionTag}>`;
+  }
+
   function emptyFolder({ domain, archive }: MailboxContext, publishedCount: number) {
     if (!publishedCount && domain) {
       return `<p>No challenges yet for this domain.</p><a href="${challengeHash({ archive })}">Show all domains</a>`;
@@ -98,7 +176,7 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
           const sender = characters.get(scenario.senderId)!;
           return `<a class="case-message" href="${escapeHtml(challengeHash(context, scenario.id))}">
             ${portrait(sender)}<span class="case-preview"><span class="case-sender">${escapeHtml(sender.name)}</span>
-            <strong>${escapeHtml(scenario.title)}</strong><span class="case-excerpt">${formatted(scenario.briefing)}</span></span>
+            <strong>${escapeHtml(scenario.title)}</strong><span class="case-excerpt">${escapeHtml(scenario.briefing.replace(/`([^`]+)`/g, "$1"))}</span></span>
             <span class="case-meta"><span>Domain ${scenario.domainId}</span>
             ${visit.read.has(scenario.id) ? "" : '<span class="case-new">New</span>'}</span></a>`;
         }).join("") || `<div class="case-empty">${emptyFolder(context, published.length)}</div>`}</div>`}
@@ -119,38 +197,43 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
     const teammates = scenario.characterIds.filter(id => id !== scenario.senderId).map(id => characters.get(id)!);
     return `<header class="case-author">${portrait(sender)}<div><p class="case-sender">From</p><strong>${escapeHtml(sender.name)}</strong></div></header>
       <p>${formatted(scenario.briefing)}</p>
-      ${scenario.dialogue ? `<div class="case-dialogue">${scenario.dialogue.map(line => dialogueLine(characters.get(line.characterId)!, line.text)).join("")}</div>`
+      ${scenario.dialogue ? renderDialogue(scenario.dialogue)
         : teammates.length ? `<div class="case-team">Also involved ${teammates.map(teammate => `<span>${portrait(teammate)}${escapeHtml(teammate.name)}</span>`).join("")}</div>` : ""}
       <div class="actions">${action("Begin investigation", "begin")}</div>`;
   }
 
   function investigation(attempt: NonNullable<ChallengeVisit["attempt"]>) {
-    const { phase, step, message } = attempt;
+    const { phase, step, feedback } = attempt;
     if (phase === "finding") {
-      return `${report("Evidence", message)}
+      return `${feedback ? report(feedback.kind, feedback.text) : ""}
         <div class="actions">${action("Continue", "continue")}</div>`;
     }
     if (phase === "recovery" && step.type === "decision") {
       const hint = attempt.hinted.has(step.id);
-      return `${report("Incorrect", message, !hint)}
-        ${hint ? report("Hint", step.hint) : ""}<div class="actions">${action("Try again", "retry")}
+      return `${report("incorrect", feedback?.text, !hint)}
+        ${hint ? report("hint", step.hint) : ""}<div class="actions">${action("Try again", "retry")}
         ${hint ? "" : action("Show a hint", "hint", "secondary")}</div>`;
     }
     if (step.type === "resolution") return "";
     if (step.type === "evidence" && step.sceneId === "terminal") {
-      return sessionView(attempt.scenario.terminal!, names, attempt.sessionId, attempt.inspectionMode);
+      return sessionView(step, names, attempt.sessionId, attempt.inspectionMode);
     }
-    return `${message ? report("Evidence", message) : ""}
-      ${stepPrompt(step, !message)}
-      <div class="case-options">${step.options.map(option => action(option.label, "choice", "secondary", option.id)).join("")}</div>`;
+    const confirmation = feedback ? report(feedback.kind, feedback.text) : "";
+    const prompt = stepPrompt(step, !feedback);
+    if (step.type === "decision" && step.fields) {
+      return `${confirmation}${prompt}<form data-challenge-fields><fieldset><legend>Select ${step.requiredFields!.length} fields</legend>
+        ${step.fields.map(field => `<label><input type="checkbox" name="field" value="${escapeHtml(field)}"> ${escapeHtml(field)}</label>`).join("")}
+        </fieldset><button class="button primary">Apply schema and run review</button></form>`;
+    }
+    return `${confirmation}
+      ${prompt}
+      <div class="case-options">${step.options.map(choice).join("")}</div>`;
   }
 
-  function savedDebrief(result: Debrief, id: string, context: MailboxContext) {
+  function savedDebrief(result: Debrief, id: string, context: MailboxContext, correct = false) {
     const thread = result.review ? reviewThread(result.review, characters.get(result.review.reply.characterId)!) : "";
-    const scenario = scenarios.get(id);
-    const file = scenario?.terminal && scenario.steps.some(step => step.type === "evidence" && step.sceneId === "terminal")
-      ? committedFile(scenario.terminal) : "";
-    return debrief(result, id, thread + file, context);
+    const file = result.commit ? committedFile(result.commit) : "";
+    return debrief(result, id, thread + file, context, correct);
   }
 
   function render(id?: string, context: MailboxContext = {}) {
@@ -169,7 +252,7 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
       return readingPane(scenario, context, briefing(scenario));
     }
     const content = attempt.step.type === "resolution" && saved
-      ? savedDebrief(saved, scenario.id, context) : investigation(attempt);
+      ? savedDebrief(saved, scenario.id, context, attempt.feedback?.kind === "correct") : investigation(attempt);
     return `<div class="case-detail"><a class="text-link case-back" href="${challengeHash(context)}">← ${context.archive ? "Archive" : "Inbox"}</a>
       <header class="screen-header"><p class="eyebrow">Objective ${scenario.objectiveIds.map(escapeHtml).join(" · ")}</p>
       <h1>${escapeHtml(scenario.title)}</h1></header><section class="case-panel">${content}</section></div>`;
@@ -199,5 +282,5 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
     visit.leave();
   }
 
-  return { render, act, leave };
+  return { render, act, leave, selectFields: (fields: string[]) => visit.selectFields(fields) };
 }

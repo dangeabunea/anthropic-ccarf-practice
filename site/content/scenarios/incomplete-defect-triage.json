@@ -1,0 +1,233 @@
+{
+  "$schema": "../schemas/challenge-v2.schema.json",
+  "schemaVersion": 2,
+  "id": "incomplete-defect-triage",
+  "domainId": 1,
+  "title": "Incomplete defect triage",
+  "difficulty": "beginner",
+  "objectiveIds": [
+    "1.1"
+  ],
+  "senderId": "elena",
+  "characterIds": [
+    "elena"
+  ],
+  "minutes": 3,
+  "resources": {
+    "files": {
+      "corrected-triage": {
+        "path": "triage.js",
+        "language": "javascript",
+        "text": "// sendMessagesToClaude sends the conversation with the ticket tools enabled.\n// runTool executes fetch_ticket or update_ticket_severity.\nasync function triage(request, sendMessagesToClaude, runTool) {\n  // One turn is one call to Claude. Cap requests to avoid an endless tool loop.\n  const maxTurns = 10;\n  const messages = [{ role: \"user\", content: request }];\n\n  for (let turn = 0; turn < maxTurns; turn++) {\n    const response = await sendMessagesToClaude(messages);\n    messages.push({ role: \"assistant\", content: response.content });\n    // The app logs the stop reason it received from Claude.\n    console.log(`Turn ${turn + 1}: stop_reason=${response.stop_reason}`);\n\n    if (response.stop_reason === \"end_turn\") {\n      return response.content\n        .filter(block => block.type === \"text\")\n        .map(block => block.text)\n        .join(\"\\n\");\n    }\n\n    if (response.stop_reason === \"tool_use\") {\n      // Claude may request several tool calls in one response.\n      const toolResults = []; // Hold this turn’s results in memory.\n      for (const block of response.content) {\n        // Run each tool_use block and add its result to the array.\n        if (block.type === \"tool_use\") {\n          toolResults.push({\n            type: \"tool_result\",\n            tool_use_id: block.id,\n            content: await runTool(block.name, block.input),\n          });\n          console.log(`  ${block.name} (${block.id}): tool_result collected`);\n        }\n      }\n\n      // Send all results together on the next turn.\n      messages.push({ role: \"user\", content: toolResults });\n      continue;\n    }\n\n    throw new Error(`Unexpected stop: ${response.stop_reason}`);\n  }\n\n  throw new Error(`Triage reached the ${maxTurns}-turn limit.`);\n}"
+      }
+    }
+  },
+  "briefing": "I asked our triage agent to assess DEF-101 and DEF-104. It starts looking up the first ticket, then suddenly stops. Both still show Untriaged. We use severity to decide what to fix first, so I need the agent to read both tickets, assess their impact, save a severity for each, and report what it updated. Can you find why it stops and make sure both updates go through?",
+  "start": "reproduce",
+  "steps": [
+    {
+      "id": "reproduce",
+      "type": "evidence",
+      "prompt": "What should the agent do?",
+      "excerpts": [
+        {
+          "label": "Elena’s request to the agent",
+          "format": "prose",
+          "text": "Triage DEF-101 and DEF-104.\n1. Use `fetch_ticket` to read the details of each ticket.\n2. Mark a defect High if it causes incorrect charges\n   or blocks a critical workflow.\n3. Use `update_ticket_severity` to save each rating.\n4. After both saves are confirmed, summarize the updates."
+        },
+        {
+          "label": "Defect tracker · Before the run",
+          "text": "DEF-101  Untriaged\nDEF-104  Untriaged"
+        }
+      ],
+      "options": [
+        {
+          "id": "run-original",
+          "label": "Run triage agent",
+          "next": "original-result"
+        }
+      ]
+    },
+    {
+      "id": "original-result",
+      "type": "evidence",
+      "prompt": "Both tickets are still Untriaged",
+      "excerpts": [
+        {
+          "label": "Defect tracker · After the first run",
+          "text": "DEF-101  Untriaged\nDEF-104  Untriaged"
+        },
+        {
+          "label": "Claude’s text returned by the app",
+          "text": "I’ll look up DEF-101 first."
+        }
+      ],
+      "options": [
+        {
+          "id": "inspect-early-exit",
+          "label": "Inspect the early exit",
+          "next": "fix-stop"
+        }
+      ]
+    },
+    {
+      "id": "fix-stop",
+      "type": "decision",
+      "prompt": "1. Why did the agent stop before fetching a ticket?",
+      "context": "Compare the first response with the `if` check below. Which option correctly decides when to close the agentic loop and what to do while Claude is waiting for a tool result?",
+      "excerpts": [
+        {
+          "label": "First Claude response",
+          "intro": "The app displays the stop reason and content blocks it received from Claude.",
+          "text": "stop_reason: \"tool_use\"\ncontent[0]: text      \"I’ll look up DEF-101 first.\"\ncontent[1]: tool_use  fetch_ticket({ id: \"DEF-101\" })"
+        },
+        {
+          "label": "triage.js · Inside the agentic loop",
+          "format": "javascript",
+          "text": "// content[0] is the first block in Claude’s response.\nif (response.content[0].type === \"text\") {\n  return response.content[0].text; // Exits the entire triage run.\n}\n// The tool handler only runs if execution reaches this point."
+        }
+      ],
+      "hint": "On your next try, look at the first Claude response. `content[0]` says Claude plans to look up the ticket, and `content[1]` requests `fetch_ticket`. Which field tells the app whether to run the tool or return an answer?",
+      "options": [
+        {
+          "id": "raise-cap",
+          "label": "Give the loop more turns and keep checking the first block.",
+          "snippet": {
+            "language": "javascript",
+            "collapsible": true,
+            "text": "const maxTurns = 20;\nfor (let turn = 0; turn < maxTurns; turn++) {\n  const response = await sendMessagesToClaude(messages);\n  if (response.content[0].type === \"text\") {\n    return response.content[0].text;\n  }\n  // Existing tool handling follows.\n}"
+          },
+          "correct": false,
+          "consequence": "The first block is still text, so the loop exits on the first turn.",
+          "retry": "fix-stop",
+          "mistakeDebrief": "The return condition ended the loop before the tool handler ran."
+        },
+        {
+          "id": "use-stop-reason",
+          "label": "Finish on `end_turn`. On `tool_use`, run the tools, return their results to Claude, and continue.",
+          "snippet": {
+            "language": "javascript",
+            "collapsible": true,
+            "text": "if (response.stop_reason === \"end_turn\") {\n  return response.content;\n}\n\nif (response.stop_reason === \"tool_use\") {\n  // Use the existing tool handler and send back its results.\n  continue;\n}"
+          },
+          "correct": true,
+          "consequence": "Claude receives both ticket reads and asks to update their severity. The agent saves DEF-101, but DEF-104 is still Untriaged.",
+          "next": "fix-results"
+        },
+        {
+          "id": "stop-on-text",
+          "label": "Stop when Claude’s response text contains a word like “Stop,” “Finished,” or “Completed.”",
+          "snippet": {
+            "language": "javascript",
+            "collapsible": true,
+            "text": "const text = response.content\n  .filter(block => block.type === \"text\")\n  .map(block => block.text)\n  .join(\" \");\n\nif (/\\b(stop|finished|completed)\\b/i.test(text)) {\n  return text;\n}"
+          },
+          "correct": false,
+          "consequence": "Claude says it will look up DEF-101. Searching that text for completion words gives the app no instruction to run the pending `fetch_ticket` call.",
+          "retry": "fix-stop",
+          "mistakeDebrief": "Claude can use completion words while requesting more work. Use `stop_reason` to decide whether to finish or run tools and continue."
+        }
+      ]
+    },
+    {
+      "id": "fix-results",
+      "type": "decision",
+      "prompt": "2. How should the agent process both ticket updates?",
+      "context": "Claude requests each ticket on a separate turn, and the agent returns the details each time. Claude then requests both severity updates in one response, but only DEF-101 gets saved.",
+      "excerpts": [
+        {
+          "label": "Rerun after the stop-reason patch",
+          "intro": "The triage app records the tool requests, results, and error as it runs.",
+          "text": "Turn 1 · One fetch request\nFetched  DEF-101  Customers are charged twice.\n\nTurn 2 · One fetch request\nFetched  DEF-104  A critical export is blocked.\n\nTurn 3 · Two severity update requests\nstop_reason: \"tool_use\"\nRequested  u1  update_ticket_severity(\"DEF-101\", \"high\")\nRequested  u2  update_ticket_severity(\"DEF-104\", \"high\")\nReturned   u1  DEF-101 saved as High\nError: missing tool_result for u2\nDEF-104 is still Untriaged."
+        },
+        {
+          "label": "triage.js · Tool handling after the first fix",
+          "format": "javascript",
+          "intro": "This branch runs after the app saves Claude’s reply in `messages`. A response can contain multiple `tool_use` blocks. Compare the requested call IDs in the log with the result the handler sends back.",
+          "text": "if (response.stop_reason === \"tool_use\") {\n  const call = response.content.find(block => block.type === \"tool_use\");\n  const output = await runTool(call.name, call.input);\n  const toolResults = [{\n    type: \"tool_result\",\n    tool_use_id: call.id,\n    content: output,\n  }];\n\n  messages.push({ role: \"user\", content: toolResults });\n  continue;\n}"
+        }
+      ],
+      "hint": "On your next try, open both Code previews and imagine Claude requests a third `tool_use` block with ID `u3`. For each snippet, count the `runTool` calls and trace which `tool_use_id` values would appear together in the next user message.",
+      "options": [
+        {
+          "id": "split-results",
+          "label": "Call `runTool` twice, then send a separate user message for each result.",
+          "snippet": {
+            "language": "javascript",
+            "collapsible": true,
+            "text": "const [first, second] = response.content.filter(\n  block => block.type === \"tool_use\",\n);\nconst firstOutput = await runTool(first.name, first.input);\nconst secondOutput = await runTool(second.name, second.input);\n\nmessages.push({ role: \"user\", content: [\n  { type: \"tool_result\", tool_use_id: first.id, content: firstOutput },\n] });\nmessages.push({ role: \"user\", content: [\n  { type: \"tool_result\", tool_use_id: second.id, content: secondOutput },\n] });"
+          },
+          "correct": false,
+          "consequence": "The two `runTool` calls assume Claude’s response contains exactly two `tool_use` blocks. With only one, `second` is `undefined` and reading `second.name` throws an error. With three, the code skips the third block, leaving that request without a result. Even with two blocks, this code splits the results across two messages. The next user message should contain the full batch.",
+          "retry": "fix-results",
+          "mistakeDebrief": "Iterate over the `tool_use` blocks and return all matching results together in the next user message."
+        },
+        {
+          "id": "answer-all",
+          "label": "Run each tool call. Match each result to its call with `tool_use_id`, then send all results in one user message.",
+          "snippet": {
+            "language": "javascript",
+            "collapsible": true,
+            "text": "const toolResults = [];\nfor (const block of response.content) {\n  if (block.type === \"tool_use\") {\n    toolResults.push({\n      type: \"tool_result\",\n      tool_use_id: block.id,\n      content: await runTool(block.name, block.input),\n    });\n  }\n}\n\nmessages.push({ role: \"user\", content: toolResults });"
+          },
+          "correct": true,
+          "consequence": "The tool handler is ready to rerun.",
+          "next": "review-tool-fix"
+        }
+      ]
+    },
+    {
+      "id": "review-tool-fix",
+      "type": "evidence",
+      "prompt": "Review the tool-handling fix",
+      "context": "The patched loop now processes every requested tool.",
+      "excerpts": [
+        {
+          "label": "Tool-handling fix · triage.js",
+          "format": "javascript",
+          "text": "const toolResults = []; // Hold this turn’s results in memory.\nfor (const block of response.content) {\n  // Run each tool_use block and add its result to the array.\n  if (block.type === \"tool_use\") {\n    toolResults.push({\n      type: \"tool_result\",\n      tool_use_id: block.id,\n      content: await runTool(block.name, block.input),\n    });\n  }\n}"
+        },
+        {
+          "label": "Show full code",
+          "collapsible": true,
+          "format": "javascript",
+          "fileId": "corrected-triage"
+        }
+      ],
+      "options": [
+        {
+          "id": "rerun-triage",
+          "label": "Run triage again",
+          "reveal": "Both tickets were saved as High.",
+          "next": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "resolved",
+      "type": "resolution",
+      "excerpts": [
+        {
+          "label": "Defect tracker · After the rerun",
+          "text": "DEF-101  High\nDEF-104  High"
+        },
+        {
+          "label": "How the agentic loop works",
+          "afterDebrief": true,
+          "text": "User prompt\n    │\n    ▼\n┌──► Ten Claude calls already made?\n│        ├─ yes → Raise a turn-limit error\n│        └─ no\n│           ▼\n│    Call Claude (messages + tools)\n│        │\n│    Append assistant reply\n│        │\n│    Check stop_reason\n│        ├─ end_turn → Return the answer\n│        ├─ other    → Raise an error\n│        └─ tool_use\n│              │\n│              ▼\n│         Run every requested tool\n│              │\n│              ▼\n│         Set each result’s tool_use_id\n│         to the original call ID\n│              │\n│              ▼\n└──────── Append all results\n          as one user message"
+        }
+      ],
+      "debrief": "Save Claude’s reply, then use `stop_reason` to decide what happens next. For every tool call, copy the original call’s `id` into its result as `tool_use_id`. For example, the result for call `u2` carries `tool_use_id: \"u2\"`. Append both results in one user message immediately after Claude’s reply. The IDs tell Claude which result belongs to each call.",
+      "references": [
+        {
+          "label": "Claude Platform Docs · Stop reasons",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+        },
+        {
+          "label": "Claude Platform Docs · Parallel tool use",
+          "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-import type { ReviewThread, Scenario, Step } from "./study.js";
+import type { Mode as InspectionMode } from "./session-view.ts";
+import type { CommitResource, Excerpt, ReviewThread, Scenario, Step } from "./study.js";
 
 type Mistake = {
   stepId: string;
@@ -8,20 +9,26 @@ type Mistake = {
   mistakeDebrief: string;
 };
 
+type Feedback = {
+  kind: "evidence" | "correct" | "incorrect";
+  text?: string;
+};
+
 export type Debrief = {
   consequence: string;
   debrief: string;
   references: { label: string; url: string }[];
   mistakes: Mistake[];
+  excerpts?: Excerpt[];
   review?: ReviewThread;
+  commit?: CommitResource;
 };
 
-type InspectionMode = "prompt" | "context" | "all" | "project" | "personal";
 type Attempt = {
   scenario: Scenario;
   step: Step;
   phase: "briefing" | "choices" | "finding" | "recovery" | "resolved";
-  message: string;
+  feedback?: Feedback;
   hinted: Set<string>;
   mistakes: Mistake[];
   sessionId: string;
@@ -41,10 +48,11 @@ export class ChallengeVisit {
   attempt?: Attempt;
 
   open(scenario: Scenario) {
+    const step = stepById(scenario, scenario.start);
     this.attempt = {
-      scenario, step: stepById(scenario, scenario.start), phase: "briefing",
-      message: "", hinted: new Set(), mistakes: [],
-      sessionId: scenario.terminal?.sessions[0]?.characterId ?? "",
+      scenario, step, phase: "briefing",
+      hinted: new Set(), mistakes: [],
+      sessionId: step.type === "evidence" && step.sceneId === "terminal" ? step.resources.sessions[0].characterId : "",
       inspectionMode: "prompt", sessions: new Map(),
     };
     this.read.add(scenario.id);
@@ -65,19 +73,20 @@ export class ChallengeVisit {
 
   selectSession(id: string) {
     const attempt = this.inspection();
-    if (!attempt?.scenario.terminal?.sessions.some(session => session.characterId === id)) return;
+    if (attempt?.step.type !== "evidence" || attempt.step.sceneId !== "terminal" || !attempt.step.resources.sessions.some(session => session.characterId === id)) return;
     attempt.sessionId = id;
     attempt.inspectionMode = attempt.sessions.get(id) ?? "prompt";
   }
 
   inspect(mode: string) {
     const attempt = this.inspection();
-    if (!attempt) return;
+    if (attempt?.step.type !== "evidence" || attempt.step.sceneId !== "terminal") return;
+    const files = attempt.step.resources.sessions.find(s => s.characterId === attempt.sessionId)?.files;
     const current = attempt.inspectionMode;
     if (mode === "context" || (mode === "all" && current !== "prompt") ||
-        ((mode === "project" || mode === "personal") && ["all", "project", "personal"].includes(current))) {
-      attempt.inspectionMode = mode;
-      attempt.sessions.set(attempt.sessionId, mode);
+        (/^file-(0|[1-9]\d*)$/.test(mode) && files?.[Number(mode.slice(5))] && (current === "all" || current.startsWith("file-")))) {
+      attempt.inspectionMode = mode as InspectionMode;
+      attempt.sessions.set(attempt.sessionId, attempt.inspectionMode);
     }
   }
 
@@ -91,7 +100,15 @@ export class ChallengeVisit {
   advance() {
     if (this.attempt?.phase !== "finding") return;
     this.attempt.phase = "choices";
-    this.attempt.message = "";
+    this.attempt.feedback = undefined;
+  }
+
+  selectFields(selected: string[]) {
+    const step = this.attempt?.step;
+    if (step?.type !== "decision" || !step.requiredFields) return;
+    const correct = selected.length === step.requiredFields.length && step.requiredFields.every(field => selected.includes(field));
+    const outcome = step.options.find(option => option.correct === correct);
+    if (outcome) this.choose(outcome.id);
   }
 
   choose(optionId: string) {
@@ -102,18 +119,28 @@ export class ChallengeVisit {
       if (step.sceneId === "terminal") return;
       const option = step.options.find(option => option.id === optionId);
       if (!option) return;
-      attempt.message = option.reveal;
+      attempt.feedback = option.reveal ? { kind: "evidence", text: option.reveal } : undefined;
       if (option.next !== step.id) {
-        attempt.step = stepById(scenario, option.next);
-        attempt.phase = "finding";
+        const next = stepById(scenario, option.next);
+        if (next.type === "resolution") {
+          this.resolve(attempt, next, option.reveal ?? "");
+          return;
+        }
+        attempt.step = next;
+        if (attempt.step.type === "evidence" && attempt.step.sceneId === "terminal") {
+          attempt.sessionId = attempt.step.resources.sessions[0].characterId;
+          attempt.inspectionMode = "prompt";
+          attempt.sessions.clear();
+        }
+        attempt.phase = option.reveal ? "finding" : "choices";
       }
       return;
     }
     if (step.type !== "decision") return;
     const option = step.options.find(option => option.id === optionId);
     if (!option) return;
-    attempt.message = option.consequence;
     if (option.correct === false) {
+      attempt.feedback = { kind: "incorrect", text: option.consequence };
       attempt.phase = "recovery";
       if (!attempt.mistakes.some(mistake => mistake.stepId === step.id && mistake.optionId === option.id)) {
         attempt.mistakes.push({
@@ -125,15 +152,22 @@ export class ChallengeVisit {
     }
     const next = stepById(scenario, option.next);
     attempt.step = next;
-    if (next.type === "decision") {
-      attempt.phase = "finding";
+    if (next.type === "decision" || (next.type === "evidence" && !next.sceneId)) {
+      attempt.feedback = { kind: "correct", text: next.context ? undefined : option.consequence };
+      attempt.phase = next.type === "decision" && !next.context ? "finding" : "choices";
       return;
     }
     if (next.type !== "resolution") throw new Error(`Invalid decision target in ${scenario.id}`);
+    attempt.feedback = { kind: "correct", text: option.consequence };
+    this.resolve(attempt, next, option.consequence);
+  }
+
+  private resolve(attempt: Attempt, step: Extract<Step, { type: "resolution" }>, consequence: string) {
+    attempt.step = step;
     attempt.phase = "resolved";
-    this.archive.set(scenario.id, {
-      consequence: option.consequence, debrief: next.debrief, review: next.review,
-      references: next.references, mistakes: [...attempt.mistakes],
+    this.archive.set(attempt.scenario.id, {
+      consequence, debrief: step.debrief, review: step.review, commit: step.resources?.commit,
+      excerpts: step.excerpts, references: step.references, mistakes: [...attempt.mistakes],
     });
   }
 
@@ -144,6 +178,6 @@ export class ChallengeVisit {
   retry() {
     if (this.attempt?.phase !== "recovery") return;
     this.attempt.phase = "choices";
-    this.attempt.message = "";
+    this.attempt.feedback = undefined;
   }
 }

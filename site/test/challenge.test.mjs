@@ -1,11 +1,13 @@
+import { compileScenes } from "../scripts/challenge-scenes.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { ChallengeVisit } from "../src/challenge.ts";
 
-const scenario = JSON.parse(readFileSync(new URL("../content/scenarios/works-on-my-machine.json", import.meta.url)));
+const scenario = compileScenes(JSON.parse(readFileSync(new URL("../content/scenarios/works-on-my-machine.json", import.meta.url))));
 const [evidence, decision, resolution] = scenario.steps;
-const [weak, clue] = evidence.options;
+const weak = { id: "look-again", label: "Look again", reveal: "Still investigating.", next: evidence.id };
+const clue = { id: "compare", label: "Compare", reveal: "Found the difference.", next: decision.id };
 const [personal, skill, fix] = decision.options;
 
 function reachDecision(visit) {
@@ -18,7 +20,7 @@ test("a new message opens at its briefing and abandoning it preserves only read 
   const visit = new ChallengeVisit();
   assert.equal(visit.read.has(scenario.id), false);
   const prose = structuredClone(scenario);
-  delete prose.steps[0].sceneId;
+  prose.steps[0] = { id: evidence.id, type: "evidence", prompt: "Investigate?", options: [weak, clue] };
   visit.open(prose);
   assert.equal(visit.attempt.phase, "briefing");
   assert.equal(visit.read.has(scenario.id), true);
@@ -27,11 +29,11 @@ test("a new message opens at its briefing and abandoning it preserves only read 
   visit.begin();
   visit.choose(weak.id);
   assert.equal(visit.attempt.phase, "choices");
-  assert.equal(visit.attempt.message, weak.reveal);
+  assert.deepEqual(visit.attempt.feedback, { kind: "evidence", text: weak.reveal });
   assert.deepEqual(visit.attempt.mistakes, []);
   visit.choose(clue.id);
   assert.equal(visit.attempt.phase, "finding");
-  assert.equal(visit.attempt.message, clue.reveal);
+  assert.deepEqual(visit.attempt.feedback, { kind: "evidence", text: clue.reveal });
   visit.choose(fix.id);
   assert.equal(visit.archive.size, 0);
   visit.advance();
@@ -40,7 +42,7 @@ test("a new message opens at its briefing and abandoning it preserves only read 
   assert.equal(visit.attempt, undefined);
   visit.open(scenario);
   assert.equal(visit.attempt.phase, "briefing");
-  assert.equal(visit.attempt.message, "");
+  assert.equal(visit.attempt.feedback, undefined);
 });
 
 test("wrong fixes require recovery, reveal one requested hint, and enter the debrief once each", () => {
@@ -49,7 +51,7 @@ test("wrong fixes require recovery, reveal one requested hint, and enter the deb
   for (const mistake of [personal, personal, skill]) {
     visit.choose(mistake.id);
     assert.equal(visit.attempt.phase, "recovery");
-    assert.equal(visit.attempt.message, mistake.consequence);
+    assert.deepEqual(visit.attempt.feedback, { kind: "incorrect", text: mistake.consequence });
     visit.choose(fix.id);
     assert.equal(visit.archive.size, 0);
     visit.retry();
@@ -100,17 +102,17 @@ test("a terminal investigation opens files only after expanding that session's c
   visit.open(scenario);
   visit.begin();
   assert.equal(visit.attempt.sessionId, "leo");
-  visit.inspect("personal");
+  visit.inspect("file-1");
   assert.equal(visit.attempt.inspectionMode, "prompt");
   visit.inspect("context");
   visit.inspect("all");
-  visit.inspect("personal");
-  assert.equal(visit.attempt.inspectionMode, "personal");
+  visit.inspect("file-1");
+  assert.equal(visit.attempt.inspectionMode, "file-1");
   visit.selectSession("mara");
   assert.equal(visit.attempt.inspectionMode, "prompt");
   visit.selectSession("leo");
-  assert.equal(visit.attempt.inspectionMode, "personal");
+  assert.equal(visit.attempt.inspectionMode, "file-1");
   visit.finishInspection();
   assert.equal(visit.attempt.step.id, "apply-fix");
-  assert.equal(visit.attempt.message, "");
+  assert.equal(visit.attempt.feedback, undefined);
 });

@@ -14,10 +14,9 @@ test("the approved terminal preview matches the authored scenario and its refere
   const embedded = preview.match(/<script type="application\/json" id="fixture">([\s\S]*?)<\/script>/);
   assert.ok(embedded, "The standalone preview needs an embedded scenario");
   assert.deepEqual(JSON.parse(embedded[1]), fixture);
-  assert.deepEqual(fixture, {
-    scenarioId: scenario.id, briefing: scenario.briefing, start: scenario.start, ...scenario.terminal,
-  });
-  const { files, sessions, projectInstructions, steps } = scenario.terminal;
+  assert.equal(fixture.scenarioId, scenario.id);
+  assert.equal(fixture.start, scenario.start);
+  const { files, sessions, projectInstructions, steps } = fixture;
   const paths = new Set(files.map(file => file.path));
   assert.equal(paths.size, files.length);
   assert.ok(paths.has(projectInstructions));
@@ -35,7 +34,8 @@ test("the approved terminal preview matches the authored scenario and its refere
 });
 
 test("the case records where each scene takes place and links it to authored evidence", () => {
-  const { terminal, characterIds } = JSON.parse(read("../content/scenarios/works-on-my-machine.json"));
+  const terminal = JSON.parse(read("../../game/design-snapshots/challenge-terminal.json"));
+  const { characterIds } = JSON.parse(read("../content/scenarios/works-on-my-machine.json"));
   const files = new Map(terminal.files.map(file => [file.path, file]));
   const steps = new Map(terminal.steps.map(step => [step.id, step]));
   assert.equal(steps.get("investigate").sceneId, "terminal");
@@ -80,4 +80,18 @@ test("different cases reuse a dialogue definition and invalid scene references f
   assert.throws(() => validateSceneReferences(catalog, [another]), /ask-reviewer.*replies/);
   question.sceneId = "missing";
   assert.throws(() => validateSceneReferences(catalog, [another]), /ask-reviewer.*missing/);
+});
+
+test("Leo authors the playable route once and shares one project instruction file", () => {
+  const scenario = JSON.parse(read("../content/scenarios/works-on-my-machine.json"));
+  assert.equal(scenario.schemaVersion, 2);
+  assert.equal(scenario.terminal, undefined);
+  const [inspection, , resolution] = scenario.steps;
+  assert.equal(inspection.options, undefined);
+  const project = resolution.resources.commit.fileId;
+  assert.ok(scenario.resources.files[project].text);
+  for (const session of inspection.resources.sessions) {
+    assert.equal(session.files[0].fileId, project);
+    assert.equal(session.files[1].path, "~/.claude/CLAUDE.md");
+  }
 });

@@ -1,0 +1,205 @@
+{
+  "$schema": "../schemas/challenge-v2.schema.json",
+  "schemaVersion": 2,
+  "id": "nine-days-for-in-stock",
+  "domainId": 2,
+  "title": "Nine days for an in-stock item",
+  "difficulty": "intermediate",
+  "objectiveIds": [
+    "2.1"
+  ],
+  "senderId": "mara",
+  "characterIds": [
+    "mara",
+    "leo"
+  ],
+  "minutes": 5,
+  "briefing": "A customer asked our shopping assistant if the X-200 was in stock. It said yes. They placed the order and waited nine days. Leo traced the answer to an inventory lookup. Can you help us give buyers an accurate answer and keep physical counts available to warehouse staff?",
+  "start": "incident",
+  "steps": [
+    {
+      "id": "incident",
+      "type": "evidence",
+      "prompt": "What did the assistant check?",
+      "options": [
+        {
+          "id": "inspect",
+          "label": "Explore the code of the Claude inventory tools",
+          "next": "repair-tools"
+        }
+      ],
+      "ticket": {
+        "key": "SUP-204",
+        "title": "X-200 promised in stock, delivered nine days later",
+        "status": "Investigating",
+        "priority": "High",
+        "reporter": "Mara",
+        "description": "A customer ordering from Germany asked, “Is the X-200 in stock?” Our shopping assistant called `check_stock` and replied, “Yes, it’s in stock.” The customer placed the order and waited nine days for delivery.\n\nThe checkout team confirmed that the units on the shelves were already reserved. Buyers and warehouse staff use the same Claude Agent SDK assistant. We need to find out why it used a physical count to answer a purchase question.",
+        "activity": [
+          {
+            "author": "Leo",
+            "text": "I checked 264 buyer questions and 36 staff questions. The assistant chose the wrong inventory tool for 93 of 300 (31%).\n\n`check_stock` counts units on shelves, including reserved units. `check_availability_for_country` checks how many units a customer can buy for their destination and estimates delivery. `create_backorder` places a backorder when the customer wants to wait."
+          }
+        ]
+      }
+    },
+    {
+      "id": "repair-tools",
+      "type": "decision",
+      "prompt": "Which change would you test first?",
+      "context": "The warehouse team built one lookup for restocking. The checkout team built the other to answer purchase questions. Compare each team’s intent with the description registered for Claude.",
+      "excerpts": [
+        {
+          "label": "Inventory tool registrations · tools.ts",
+          "intro": "Claude receives each tool’s name, description and input schema. The comments below are notes for the engineer reading tools.ts.",
+          "format": "javascript",
+          "text": "// Warehouse staff need a shelf count, including reserved units.\ntool(\n  \"check_stock\",                   // name\n  \"Checks stock for a product.\",   // description\n  { sku: z.string() },\n  handleStock\n);\n\n// Buyers need the quantity they can order and a delivery estimate.\n// Only warehouses serving their destination count. Deduct reservations and holds.\ntool(\n  \"check_availability_for_country\",                   // name\n  \"Checks availability of a product.\",    // description\n  { sku: z.string(), country: z.string() },\n  handleAvailability\n);"
+        }
+      ],
+      "hint": "Read just the two description strings. Which one tells Claude whether reserved units count?",
+      "options": [
+        {
+          "id": "examples",
+          "label": "Add a buyer example and a warehouse example to the system prompt.",
+          "correct": false,
+          "consequence": "The examples show the intended calls for these two questions. For a new phrasing like “Any left for me?”, Claude still has to infer from the descriptions whether reserved units count.",
+          "mistakeDebrief": "Examples helped with familiar phrasing, but left the tool boundary implicit.",
+          "retry": "repair-tools",
+          "snippet": {
+            "language": "javascript",
+            "collapsible": true,
+            "text": "const systemPrompt = launchRules + `\n\nBuyer: Can I order an X-200 for delivery to Germany?\nTool call: check_availability_for_country({ sku: \"X-200\", country: \"DE\" })\n\nWarehouse staff: How many X-200 units are physically on our shelves?\nTool call: check_stock({ sku: \"X-200\" })\n`;"
+          }
+        },
+        {
+          "id": "rename",
+          "label": "Describe what each tool returns and when Claude should or shouldn’t call it.",
+          "correct": true,
+          "consequence": "The descriptions give Claude the inputs, the result, and the situations where each lookup applies.",
+          "next": "qa-handoff",
+          "snippet": {
+            "language": "javascript",
+            "collapsible": true,
+            "text": "// Warehouse staff need a shelf count, including reserved units.\ntool(\n  \"check_stock\",                   // name\n  \"Returns the total number of units physically on hand for the product identified by sku. \" +\n    \"The count covers all bins and includes reserved units. \" +\n    \"Call this for warehouse tasks such as restocking or verifying a shelf count. \" +\n    \"Do not call it for purchase questions about quantities available to order or delivery timing. \" +\n    \"Use check_availability_for_country for those questions.\",   // description\n  { sku: z.string() },\n  handleStock\n);\n\n// Buyers need the quantity they can order and a delivery estimate.\n// Only warehouses serving their destination count. Deduct reservations and holds.\ntool(\n  \"check_availability_for_country\",                   // name\n  \"Returns the quantity a buyer can order and a delivery estimate for their destination. \" +\n    \"Pass the product identifier as sku and the buyer’s delivery country as country. \" +\n    \"Counts units from warehouses that serve that country, after deducting reservations and holds. \" +\n    \"Call this to check whether a buyer can order, how many units they can buy, or when they can expect delivery. \" +\n    \"Do not call it for a physical shelf count or a restocking check. Use check_stock for those tasks.\",    // description\n  { sku: z.string(), country: z.string() },\n  handleAvailability\n);"
+          }
+        }
+      ]
+    },
+    {
+      "id": "qa-handoff",
+      "type": "evidence",
+      "prompt": "Correct. The descriptions now tell Claude when to use each tool.",
+      "context": "“Checks stock” and “checks availability” both sounded right for the buyer’s question. The revised descriptions give Claude a way to choose: one counts every unit on the shelves, including reserved stock. The other returns what a buyer can order for their destination. Send the patch to QA to test that distinction.",
+      "excerpts": [
+        {
+          "label": "Accepted change · tools.ts",
+          "format": "javascript",
+          "fileId": "inventory-registrations"
+        }
+      ],
+      "options": [
+        {
+          "id": "ship-to-qa",
+          "label": "Ship to QA and collect results",
+          "next": "repair-prompt"
+        }
+      ]
+    },
+    {
+      "id": "repair-prompt",
+      "type": "decision",
+      "prompt": "Which change would fix these purchase questions and preserve staff lookups?",
+      "context": "QA tested the revised descriptions on the same 300 questions. Wrong calls dropped from 93 (31%) to 30 (10%). All 30 misses were purchase questions. The 36 staff questions still need the physical count.",
+      "sections": [
+        {
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Tool registrations tested by QA",
+            "format": "javascript",
+            "fileId": "inventory-registrations",
+            "collapsible": true
+          }
+        },
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "characterId": "leo",
+              "text": "I traced all 30 wrong calls to `check_stock`. Twenty-two buyers asked things like “Is the X-200 in stock?” The other eight mentioned a warehouse, like “Any left in the Berlin warehouse for me?” Can you check the agent prompt and see what’s steering those questions to the shelf-count tool?"
+            }
+          ]
+        },
+        {
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Agent prompt · current inventory routing",
+            "text": "If the customer asks whether an item is in stock, or how many are left, check the stock.\nFor anything about a warehouse, use the warehouse tool."
+          }
+        }
+      ],
+      "hint": "Read the Berlin question as a buyer. Then read the launch rule it triggers. Would the same lookup answer a staff request for a shelf count?",
+      "options": [
+        {
+          "id": "intent",
+          "label": "Replace the vague routing rules with explicit instructions for purchase questions and physical counts.",
+          "correct": true,
+          "consequence": "Leo reruns all 300 questions with the purchase and physical-count rules in place.",
+          "next": "resolved"
+        },
+        {
+          "id": "always",
+          "label": "Add “ALWAYS use `check_availability_for_country` for stock questions.”",
+          "correct": false,
+          "consequence": "A staff member asking “How much stock is physically on the shelves?” would get a quantity with reservations deducted. The Berlin purchase question still matches the warehouse rule.",
+          "mistakeDebrief": "An absolute rule for “stock” misroutes staff who need physical counts.",
+          "retry": "repair-prompt"
+        },
+        {
+          "id": "more-examples",
+          "label": "Add eight more examples and keep the launch rules.",
+          "correct": false,
+          "consequence": "Leo measures 5% wrong with more examples. A buyer who names a new warehouse still triggers the instruction to use the warehouse tool.",
+          "mistakeDebrief": "Examples reduced errors while leaving the conflicting instruction in place.",
+          "retry": "repair-prompt"
+        }
+      ]
+    },
+    {
+      "id": "resolved",
+      "type": "resolution",
+      "debrief": "Tool descriptions are Claude’s main cue for choosing between similar tools. Both original descriptions fit “Is it in stock?” The revised descriptions spell out what each lookup returns, whether reserved units count, and when Claude should call or avoid it. The remaining errors clustered around “stock” and warehouse names. That pattern led Leo to a second problem in the launch prompt, which routed by keywords. He rewrote the rule around what the caller wanted to know.",
+      "excerpts": [
+        {
+          "label": "Replacement system prompt",
+          "format": "prose",
+          "text": "When someone asks what they can buy or when it can ship, use `check_availability_for_country`, even if they say “stock” or name a warehouse.\nWhen staff need a physical count for warehouse operations, use `check_stock`.\nOffer `create_backorder` only when `check_availability_for_country` returns zero sellable units."
+        },
+        {
+          "label": "Leo’s evaluation · wrong inventory calls",
+          "text": "Original tools and prompt          93 / 300 (31%)\nRevised tool descriptions          30 / 300 (10%)\nIntent-based prompt                 3 / 300 (1%)\n\nMara reports that the “in stock but unavailable” complaints stopped."
+        },
+        {
+          "label": "What if only customers used the assistant?",
+          "format": "prose",
+          "text": "If the assistant only answered purchase questions, Leo could remove `check_stock` entirely. In this shop, 36 staff requests need the physical count.",
+          "afterDebrief": true
+        }
+      ],
+      "references": [
+        {
+          "label": "Claude Platform Docs · Define tools",
+          "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+        }
+      ]
+    }
+  ],
+  "resources": {
+    "files": {
+      "inventory-registrations": {
+        "path": "tools.ts",
+        "language": "javascript",
+        "text": "// Warehouse staff need a shelf count, including reserved units.\ntool(\n  \"check_stock\",                   // name\n  \"Returns the total number of units physically on hand for the product identified by sku. \" +\n    \"The count covers all bins and includes reserved units. \" +\n    \"Call this for warehouse tasks such as restocking or verifying a shelf count. \" +\n    \"Do not call it for purchase questions about quantities available to order or delivery timing. \" +\n    \"Use check_availability_for_country for those questions.\",   // description\n  { sku: z.string() },\n  handleStock\n);\n\n// Buyers need the quantity they can order and a delivery estimate.\n// Only warehouses serving their destination count. Deduct reservations and holds.\ntool(\n  \"check_availability_for_country\",                   // name\n  \"Returns the quantity a buyer can order and a delivery estimate for their destination. \" +\n    \"Pass the product identifier as sku and the buyer’s delivery country as country. \" +\n    \"Counts units from warehouses that serve that country, after deducting reservations and holds. \" +\n    \"Call this to check whether a buyer can order, how many units they can buy, or when they can expect delivery. \" +\n    \"Do not call it for a physical shelf count or a restocking check. Use check_stock for those tasks.\",    // description\n  { sku: z.string(), country: z.string() },\n  handleAvailability\n);"
+      }
+    }
+  }
+}

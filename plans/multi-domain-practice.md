@@ -5,3 +5,5 @@ Implement [multi-domain practice](../specs/multi-domain-practice.md) by publishi
 Import the 60-question revision into the same publication inputs. Match existing questions by domain and stem to retain their IDs, assign unused IDs to the additions, and extend the Domain 3 manifest. Keep the earlier Domain 3 authoring questions in source. Derive the home page total from the published catalog.
 
 Connect practice launch links, rendering, and answer handling to the selected domain. Verify links in navigation tests and exercise domain switching, feedback, results, and the Domain 3 inbox in the desktop browser. Run the site tests and static build.
+
+Let the active question panel use the shared page width. Check the long Domain 5 question on desktop and at a narrow viewport, including answer feedback and the next question.

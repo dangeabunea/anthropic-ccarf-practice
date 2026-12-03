@@ -126,19 +126,50 @@
       ],
       "additionalProperties": false
     },
+    "codeLanguage": {
+      "enum": ["javascript", "typescript", "json", "yaml", "bash", "python"]
+    },
     "excerpt": {
       "type": "object",
       "properties": {
+        "intro": {
+          "$ref": "#/$defs/text"
+        },
         "label": {
           "$ref": "#/$defs/text"
         },
         "text": {
           "$ref": "#/$defs/text"
-        }
+        },
+        "fileId": {
+          "$ref": "#/$defs/id",
+          "description": "Shared file from resources.files in a v2 scenario."
+        },
+        "collapsible": {
+          "type": "boolean"
+        },
+        "afterDebrief": {
+          "type": "boolean",
+          "description": "Display this resolution excerpt after the debrief text."
+        },
+        "format": {
+          "description": "Use code for automatic syntax highlighting. Specify a language only to override detection.",
+          "oneOf": [
+            { "$ref": "#/$defs/codeLanguage" },
+            { "enum": ["code", "diff", "prose", "document"] }
+          ]
+        },
+        "diffLanguage": { "$ref": "#/$defs/codeLanguage" }
+      },
+      "dependentSchemas": {
+        "diffLanguage": { "required": ["format"], "properties": { "format": { "const": "diff" } } }
       },
       "required": [
-        "label",
-        "text"
+        "label"
+      ],
+      "oneOf": [
+        { "required": ["text"] },
+        { "required": ["fileId"] }
       ],
       "additionalProperties": false
     },
@@ -225,8 +256,27 @@
       "required": [
         "id",
         "label",
-        "reveal",
         "next"
+      ],
+      "additionalProperties": false
+    },
+    "snippet": {
+      "description": "Code preview. The publisher detects the language unless an override is supplied.",
+      "type": "object",
+      "properties": {
+        "language": { "$ref": "#/$defs/codeLanguage" },
+        "fileId": { "$ref": "#/$defs/id" },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "collapsible": {
+          "type": "boolean",
+          "description": "Show the snippet in a closed disclosure next to the choice."
+        }
+      },
+      "oneOf": [
+        { "required": ["text"] },
+        { "required": ["fileId"] }
       ],
       "additionalProperties": false
     },
@@ -241,6 +291,9 @@
         },
         "consequence": {
           "$ref": "#/$defs/text"
+        },
+        "snippet": {
+          "$ref": "#/$defs/snippet"
         },
         "correct": {
           "const": true
@@ -270,6 +323,9 @@
         "consequence": {
           "$ref": "#/$defs/text"
         },
+        "snippet": {
+          "$ref": "#/$defs/snippet"
+        },
         "correct": {
           "const": false
         },
@@ -290,9 +346,44 @@
       ],
       "additionalProperties": false
     },
+    "supportTicket": {
+      "description": "Issue-tracker card with a title, reporter, status, optional priority, incident description and follow-up comments.",
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "status": { "$ref": "#/$defs/text" },
+        "reporter": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text", "description": "The reporter’s account of the incident, including the observed behavior and impact. Shown above Comments." },
+        "priority": { "$ref": "#/$defs/text" },
+        "attachments": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/excerpt" }
+        },
+        "activity": {
+          "title": "Comments",
+          "description": "Follow-up comments in reading order. Each entry identifies its author and contains their note.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "author": { "$ref": "#/$defs/text" },
+              "text": { "$ref": "#/$defs/text" }
+            },
+            "required": ["author", "text"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["key", "title", "status", "reporter", "activity"],
+      "additionalProperties": false
+    },
     "proseEvidence": {
       "type": "object",
       "properties": {
+        "ticket": { "$ref": "#/$defs/supportTicket" },
         "id": {
           "$ref": "#/$defs/id"
         },
@@ -300,6 +391,9 @@
           "const": "evidence"
         },
         "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "context": {
           "$ref": "#/$defs/text"
         },
         "excerpts": {
@@ -315,6 +409,9 @@
           "items": {
             "$ref": "#/$defs/evidenceChoice"
           }
+        },
+        "dialogue": {
+          "$ref": "#/properties/dialogue"
         }
       },
       "required": [
@@ -369,6 +466,11 @@
       "description": "Live entry into session inspection. next names a decision. Legacy prose options may be omitted."
     },
     "decision": {
+      "type": "object",
+      "$ref": "#/$defs/decisionFields",
+      "unevaluatedProperties": false
+    },
+    "decisionFields": {
       "type": "object",
       "properties": {
         "id": {
@@ -431,6 +533,25 @@
               }
             }
           ]
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "requiredFields": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "context": {
+          "$ref": "#/$defs/text"
         }
       },
       "required": [
@@ -440,7 +561,14 @@
         "hint",
         "options"
       ],
-      "additionalProperties": false
+      "dependentRequired": {
+        "fields": [
+          "requiredFields"
+        ],
+        "requiredFields": [
+          "fields"
+        ]
+      }
     },
     "resolution": {
       "type": "object",

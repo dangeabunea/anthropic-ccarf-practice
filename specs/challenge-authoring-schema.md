@@ -1,83 +1,75 @@
-# Challenge authoring contract v1
+# Challenge authoring contract
 
-The [v1 JSON Schema](../site/content/schemas/challenge-v1.schema.json) describes one scenario file. Use [Elena's review](../site/content/scenarios/buried-in-the-build-log.json) for prose evidence, decisions and a review debrief. Use [Leo's case](../site/content/scenarios/works-on-my-machine.json) for terminal inspection. Both files point editors to the schema with a relative `$schema` property. The [manifest](../site/content/prototype.json) controls which scenarios ship.
+Use `format: "document"` for a readable attachment with preserved spacing and wrapping on long lines. It opens expanded unless `collapsible: true` starts it closed. Use `format: "prose"` for an explanatory note with inline identifiers. Evidence dialogue introduces the excerpts.
 
-## What authors can use today
+[Works on my machine](../site/content/scenarios/works-on-my-machine.json) is the first published [v2 scenario](../site/content/schemas/challenge-v2.schema.json). Copy its structure for new terminal investigations. The [manifest](../site/content/prototype.json) selects cases for publication.
 
-| Part | Author supplies | Player behavior |
-| --- | --- | --- |
-| Briefing | Stable ID, domain and objective IDs, difficulty, duration, title, sender, cast, message and optional dialogue lines | The inbox resolves character references and opens the briefing. |
-| Workflow | Entry step ID and an array of steps with unique IDs | The engine starts at evidence and follows authored transitions. Array position does not select the next step. |
-| Prose evidence | Prompt, optional labeled excerpts and choices with a reveal and destination | A choice can stay on the step or lead to further evidence or a decision. |
-| Terminal evidence | An evidence step with `sceneId` set to `terminal`, its next decision and a terminal workspace | Learners inspect sessions and files before choosing a fix. The live route uses the session-enabled workspace scene's title and prompt. |
-| Decision | Choices, consequences, a hint and a destination for each successful choice. An incorrect choice supplies a retry and mistake debrief. | Correct choices advance to another decision or resolution. A wrong choice offers recovery on the same step. |
-| Resolution | Debrief, official references and optional structured PR review | The engine archives the result. The live terminal case also displays the committed instruction file. |
+## Authoring a v2 case
 
-The schema covers workspace files, scoped session excerpts, scene payloads, dialogue replies, commit data and review threads. The [scene catalog](../site/content/scene-catalog.json) includes scenes used in the standalone design study. A catalog entry alone does not make a scene playable as a top-level workflow step. See the [terminal contract](challenge-terminal.md) for that distinction.
+1. Set `schemaVersion` to `2` and associate the JSON file with the v2 schema using `$schema`. Supply the briefing, cast, objectives, stable scenario ID and entry step ID.
+2. Author the route once in `steps`. Prose evidence, decisions and resolutions retain their v1 fields. A terminal evidence step owns its title, prompt, next decision and `resources` containing a root and ordered sessions.
+3. Give each session a character ID and an ordered list of loaded files. Each binding has a display `scope` and either a shared `fileId` or inline `path` and `text`. Files can include an optional `language`. Two sessions can load different personal files at the same path.
+4. Define shared files once under `resources.files`, keyed by stable ID. An optional `resources.commit` on a resolution references the original file and supplies the added instruction and explanation. The archive displays the commit from the resolution the learner reached.
 
-## Compatibility and verification
+The [publisher](../site/scripts/publish.mjs) validates selected v2 scenarios against the schema, resolves file references, and checks owners, transitions, retries and reachability. An excerpt can use `intro` for a paragraph immediately before its block. V2 resolution excerpts appear after the result. Set `afterDebrief: true` to show a resolution excerpt after the debrief text, including in Archive. The [terminal design snapshot](../game/design-snapshots/challenge-terminal.html) preserves the standalone study and its additional scenes.
 
-- Both published cases and the playable [Orbit Gardens draft](../site/content/scenarios/same-game-different-patch-notes.json) use v1. Two older drafts, `a-risky-refactor` and `rules-in-the-wrong-place`, use a step map and singular objective ID. Convert each when it enters production work. Keep existing scenario and step IDs through conversion.
-- The versioned filename and optional editor association identify the authoring contract. Existing files can omit the association. Manifest version describes publication selection and is independent of the scenario format.
-- The schema checks object shapes, known properties, scene variants and branch-specific fields. The [publisher](../site/scripts/publish.mjs) checks external IDs, scoped resources, transition targets, reachability, recovery and allowed reference origins. Playthrough tests establish what learners can actually see and do.
-- Today, editors can read the schema and the build runs the existing publication and scene checks. The build does not yet execute the JSON Schema. The next enforcement change should compile this same schema once with a build-only validator, report the scenario filename and JSON path on failure, then run the relational checks. Exercise both published cases, the compatible draft and malformed fixtures in tests. Apply the build gate to manifest-selected cases so unpublished legacy drafts do not block a release.
+A decision with authored `context` shows that text under its question, including on retry. A successful decision advances directly to a following decision with context. A prose evidence step may include a `dialogue` array using the same character IDs and lines as the briefing. An evidence option can omit `reveal` to open its destination immediately. A decision can supply `fields` and `requiredFields` to assess an unordered checkbox selection. Every required field must occur in the offered fields. Provide one correct and one recovery outcome.
 
-## Recommended design for the next reusable interaction
+A successful decision can open a prose evidence step, for example to review a selected patch. The player labels the accepted answer **Correct**. The next step’s `context` can supply the explanation under its heading in place of the previous choice’s consequence. An evidence option that leads to a resolution must supply a `reveal` for the result shown in the debrief. In v2, an excerpt can use a `fileId` from `resources.files` in place of inline `text`. Use the same file ID when the patch review and debrief show the same code.
 
-| Current friction | Proposed change | When it earns its place |
-| --- | --- | --- |
-| Leo's top-level route and the terminal study both contain decisions and resolutions. The live renderer searches the workspace for one inspection and one commit. | Give each live step an explicit view reference and resource bindings. Keep choices, feedback and transitions in the top-level workflow. Build preview and player from that route. | Before adding a second inspection or a case that ends without a commit. |
-| A session has one personal excerpt, while the workspace has one shared instruction path. The terminal assumes two loaded files. | Let a session list the resource IDs it loaded. A resource owns its display path and content. Separate IDs let two people have different contents at the same personal path. Render the list and count from the bindings. | When a case needs another instruction scope, more files or different session contents. |
-| Catalog field lists, TypeScript types and the schema can drift. Catalog membership also mixes live and study-only scenes. | Have each catalog entry reference one schema definition and declare its supported surface. Test that every live entry has a renderer and a valid example. Retain semantic validators for references. | When integrating schema validation into the build. |
-| Authors currently copy a whole case to try a new one. | Provide a minimal playable starter and a validation/preview command for one file, independent of inbox publication. Show the first invalid field and its step ID. | After the shared build validator lands, so editor, CLI and build use the same rules. |
+## Code in choices and excerpts
 
-### Scene-owned resources
+A prose evidence step can include a `ticket` object from the [scene catalog](../site/content/scene-catalog.json). Supply `key`, `title`, `status` and `reporter`. Use `priority` for triage metadata and `description` for the reporter’s account. The ordered `activity` list supplies the comments below the description, each with an `author` and `text`. See the [shopping assistant case](../site/content/scenarios/nine-days-for-in-stock.json) for an example.
 
-Embed resources where authors use them. Each scene type defines its own `resources` shape. A terminal accepts sessions and their loaded files. A dialogue accepts speaker IDs, lines and optional reply choices. A directory listing accepts a root and entries. Omit resource fields that the interaction does not use. A scene with no resources can omit the block entirely.
+An optional nonempty `ticket.attachments` array places files between Description and Comments. Each entry uses the excerpt fields. Use the filename in `label`, reference a shared `fileId` or provide inline `text`, and set `collapsible: true` to let learners open the file in place. The [invoice case](../site/content/scenarios/the-date-nobody-printed.json) reuses the attached text in each test run.
 
-Promote a resource to the challenge level when several consumers need the same authored object. The following proposed fragment puts the shared file in the same JSON document as the scenes. Leo's personal file and Mara's dialogue line stay inline.
+For graded decisions, put the setup in `context`, supporting material in `excerpts`, and the question the learner must answer in `prompt`. A v2 decision can supply a `title` for a heading above the setup and evidence. The player places the question immediately above the answer controls. On entry and retry, focus starts at the title if supplied, then falls back to the evidence or question. For a code change, show the proposed edit as a snippet. To have the learner run an accepted fix, use an evidence step that confirms the answer and an action that opens the run results.
+
+When a v2 decision needs dialogue among its excerpts, use `sections` in place of `excerpts`. The player shows sections in array order between the context and question. A dialogue section uses the same cast IDs and line format as briefing dialogue. The player supplies the speaker’s name and portrait from the shared registry. An excerpt section uses the same excerpt fields, including `fileId` for a shared file.
 
 ```json
 {
-  "resources": {
-    "files": {
-      "project-guide": { "path": "CLAUDE.md", "text": "Run npm test before opening a PR." }
-    }
-  },
-  "steps": [
-    {
-      "id": "inspect-leo",
-      "sceneId": "terminal",
-      "resources": {
-        "sessions": [{
-          "characterId": "leo",
-          "files": [
-            { "fileId": "project-guide" },
-            { "path": "~/.claude/CLAUDE.md", "text": "Include verification commands in handoffs." }
-          ]
-        }]
-      },
-      "next": "browse-checkout"
-    },
-    {
-      "id": "browse-checkout",
-      "sceneId": "directory-listing",
-      "resources": { "root": "cart-api", "entries": [{ "fileId": "project-guide" }] },
-      "next": "ask-mara"
-    },
-    {
-      "id": "ask-mara",
-      "sceneId": "dialogue",
-      "resources": {
-        "lines": [{ "characterId": "mara", "text": "We keep unit tests beside the module they cover." }]
-      },
-      "next": "apply-fix"
-    }
+  "sections": [
+    { "type": "dialogue", "lines": [{ "characterId": "leo", "text": "Can you check the agent prompt?" }] },
+    { "type": "excerpt", "excerpt": { "label": "Agent prompt", "fileId": "inventory-prompt" } }
   ]
 }
 ```
 
-This fragment illustrates a future contract. The current v1 player does not execute it. For a file slot, the future schema should accept exactly one of an inline file or a file reference. Validate the scene-specific shape and resolve typed references during publication. Report missing references at the consuming step and field. Pass only the resolved scene data to its renderer. The engine follows transitions and owns retries and archive state. Verify that editing the shared file once changes both views and that two session-local files can have the same path with different contents.
+Use backticks in a choice’s `label` for a short identifier such as `stop_reason`. For a multiline example, add `snippet` to an option in a v2 decision with answer buttons. The snippet shows inline by default. Set `collapsible` to `true` inside the snippet to give learners a **Code** disclosure they can open before choosing an answer. Use a label that makes sense even when the code is closed.
+
+```json
+{
+  "id": "finish-on-end-turn",
+  "label": "Use `stop_reason` to decide when to return the answer.",
+  "snippet": {
+    "text": "if (response.stop_reason === \"end_turn\") {\n  return response.content;\n}",
+    "collapsible": true
+  },
+  "correct": true,
+  "consequence": "The app returns the answer when Claude ends its turn.",
+  "next": "review-patch"
+}
+```
+
+Use `excerpts` on an evidence, decision, or resolution step to show code separately from an answer. Give the excerpt a `label`, mark it with `format: "code"` and provide inline `text` or a shared `fileId`. Set `collapsible: true` for a scrollable disclosure.
+
+```json
+{
+  "label": "Show full code",
+  "fileId": "corrected-triage",
+  "format": "code",
+  "collapsible": true
+}
+```
+
+The publisher applies Highlight.js to code excerpts, choice snippets, diffs and review code. A snippet already denotes code and needs only `text` or `fileId`. Shared files with a recognized language or extension also get highlighting automatically. For an ambiguous example, override detection with the excerpt’s `format`, snippet’s `language` or diff’s `diffLanguage`. Supported overrides are `javascript`, `typescript`, `json`, `yaml`, `bash` and `python`. Use `format: "diff"` for line changes and `format: "prose"` for prose with inline identifiers. Leave ordinary logs and document text unformatted. [Invoice example](../site/content/scenarios/the-date-nobody-printed.json)
+
+## Compatibility and future scenes
+
+All scenarios selected by the [publication manifest](../site/content/prototype.json) use v2. The [v1 schema](../site/content/schemas/challenge-v1.schema.json) still supplies shared definitions. The older step-map drafts need conversion before publication.
+
+The [scene catalog](../site/content/scene-catalog.json) also describes preview interactions. Add a schema variant and a live renderer when a case needs a new interaction such as a directory listing or an interactive dialogue. Keep dialogue lines and directory entries local to their consuming scenes, and reference shared files by ID.
 
 ### Upcoming scene needs
 

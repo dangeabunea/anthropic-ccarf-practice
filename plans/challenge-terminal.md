@@ -11,3 +11,7 @@ The [feature spec](../specs/challenge-terminal.md) defines the published experie
 | T5 | Validate the workspace references and exercise the renderer with different scenario data. Run the repository tests and build, then walk the live case in a desktop browser. Keep an ordinary prose challenge in regression coverage. |
 
 The [project verification workflow](../AGENTS.md) describes the local commands and browser checks.
+
+## Scene-resource migration
+
+Move Leo's live route to v2. Keep the standalone design snapshot and the v1 reader compatible. Verify shared file resolution, session-local file identity, retry, replay and archived commit output with publication tests and a browser playthrough.

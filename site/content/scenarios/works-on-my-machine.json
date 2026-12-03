@@ -1,5 +1,6 @@
 {
-  "$schema": "../schemas/challenge-v1.schema.json",
+  "$schema": "../schemas/challenge-v2.schema.json",
+  "schemaVersion": 2,
   "id": "works-on-my-machine",
   "domainId": 3,
   "title": "Works on my machine",
@@ -13,29 +14,57 @@
     "mara"
   ],
   "minutes": 4,
-  "briefing": "Mara and I are working on separate branches of `cart-api`. We each worked with Claude Code on a different feature in `total()`. Mara added cart discounts, and I added rounding to the nearest cent. Claude generated the unit tests for both features. On my branch, it put the rounding test in `tests/total.test.ts`. In review, Mara asked me to move it beside `src/total.ts`, where the team keeps unit tests. Her branch already follows that layout. Can you find out what guidance our two sessions received?",
+  "briefing": "Mara and I are working on separate branches of `cart-api`. We each worked with Claude Code on a different feature in `total()`, the function that calculates the total cost of a purchase. Mara added cart discounts, and I added rounding to the nearest cent. Claude generated the unit tests for both features. On my branch, it put the rounding test in `tests/total.test.ts`. In review, Mara asked me to move it beside `src/total.ts`, where the team keeps unit tests. Her branch already follows that layout. Can you find out what guidance our two sessions received?",
   "start": "investigate",
+  "resources": {
+    "files": {
+      "project-guide": {
+        "path": "CLAUDE.md",
+        "text": "# cart-api\n\n## Development\n- Use named exports for TypeScript modules.\n- Use npm test -- <filename> to run one test file while iterating.\n- Run npm test before opening a pull request."
+      }
+    }
+  },
   "steps": [
     {
       "id": "investigate",
       "type": "evidence",
-      "prompt": "Which instructions did Claude Code load in each checkout?",
-      "options": [
-        {
-          "id": "ci-log",
-          "label": "Read the CI log",
-          "reveal": "The suite passes with Leo’s file in tests/. The review asks about placement.",
-          "next": "investigate"
-        },
-        {
-          "id": "compare-instructions",
-          "label": "Compare the two sessions",
-          "reveal": "Look for the file that describes where the team keeps unit tests.",
-          "next": "apply-fix"
-        }
-      ],
+      "prompt": "Run /context in Leo’s session and inspect its instruction files. Switch to Mara’s session to see what changed.",
       "sceneId": "terminal",
-      "next": "apply-fix"
+      "next": "apply-fix",
+      "title": "Inspect the two sessions",
+      "resources": {
+        "root": "cart-api",
+        "sessions": [
+          {
+            "characterId": "leo",
+            "files": [
+              {
+                "scope": "Project",
+                "fileId": "project-guide"
+              },
+              {
+                "scope": "User",
+                "path": "~/.claude/CLAUDE.md",
+                "text": "# Working preferences\nInclude the verification commands you ran in your handoff."
+              }
+            ]
+          },
+          {
+            "characterId": "mara",
+            "files": [
+              {
+                "scope": "Project",
+                "fileId": "project-guide"
+              },
+              {
+                "scope": "User",
+                "path": "~/.claude/CLAUDE.md",
+                "text": "# Working preferences\nPlace each unit test beside its module and name it <module>.test.ts.\nKeep review summaries to one short paragraph."
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "apply-fix",
@@ -77,118 +106,14 @@
           "label": "How Claude remembers your project",
           "url": "https://code.claude.com/docs/en/memory"
         }
-      ]
+      ],
+      "resources": {
+        "commit": {
+          "fileId": "project-guide",
+          "addedLine": "Place each unit test beside its module and name it <module>.test.ts.",
+          "explanation": "The tracked project file gives every contributor the same test layout and naming rule. Mara’s one-paragraph review preference stays in her personal file, and Leo keeps his own handoff instructions."
+        }
+      }
     }
-  ],
-  "terminal": {
-    "root": "cart-api",
-    "files": [
-      {
-        "path": "logs/ci.log",
-        "text": "$ npm test\n> vitest run\n\n✓ tests/total.test.ts (1 test)\n…\nTests  84 passed (84)\nExit code 0",
-        "optionId": "ci-log",
-        "sceneId": "ci-run",
-        "command": "npm test",
-        "exitCode": 0
-      },
-      {
-        "path": "README.md",
-        "text": "# Cart API\nTypeScript service for storefront carts.\n\n## Local development\nInstall dependencies with npm ci. Run the suite with npm test."
-      },
-      {
-        "path": "src/total.ts",
-        "text": "export function total(prices: number[]) {\n  return Math.round(prices.reduce((sum, price) => sum + price, 0));\n}",
-        "sceneId": "code",
-        "language": "typescript"
-      },
-      {
-        "path": "tests/total.test.ts",
-        "text": "import { expect, test } from \"vitest\";\nimport { total } from \"../src/total\";\n\ntest(\"rounds the cart total to whole cents\", () => {\n  expect(total([125.4, 249.5])).toBe(375);\n});",
-        "sceneId": "code",
-        "language": "typescript"
-      },
-      {
-        "path": "CLAUDE.md",
-        "text": "# cart-api\n\n## Development\n- Use named exports for TypeScript modules.\n- Use npm test -- <filename> to run one test file while iterating.\n- Run npm test before opening a pull request."
-      }
-    ],
-    "sessions": [
-      {
-        "characterId": "leo",
-        "memoryPath": "~/.claude/CLAUDE.md",
-        "excerpt": "# Working preferences\nInclude the verification commands you ran in your handoff."
-      },
-      {
-        "characterId": "mara",
-        "memoryPath": "~/.claude/CLAUDE.md",
-        "excerpt": "# Working preferences\nPlace each unit test beside its module and name it <module>.test.ts.\nKeep review summaries to one short paragraph."
-      }
-    ],
-    "projectInstructions": "CLAUDE.md",
-    "steps": [
-      {
-        "id": "investigate",
-        "title": "Inspect the two sessions",
-        "prompt": "Run /context in Leo’s session and inspect its instruction files. Switch to Mara’s session to see what changed.",
-        "sessions": true,
-        "next": "review",
-        "sceneId": "terminal"
-      },
-      {
-        "id": "review",
-        "title": "Ask about the review",
-        "speaker": "Mara",
-        "text": "Could you move this test beside src/total.ts? We keep unit tests next to their modules so they move together during refactors. CI picks up either layout.\n\nAnd feel free to keep the verification notes in your PR. The one-paragraph summary is just my preference.",
-        "next": "apply-fix",
-        "reviewFile": "tests/total.test.ts",
-        "portrait": "mara-base.png",
-        "sceneId": "pr-comment",
-        "authorId": "mara"
-      },
-      {
-        "id": "apply-fix",
-        "title": "Choose a fix",
-        "prompt": "Leo can move this test in his PR. What should the team also change so fresh cart-api sessions receive the layout convention and developers keep their own review preferences?",
-        "hint": "Which instruction would also matter to someone cloning cart-api for the first time? Which file would arrive in their checkout?",
-        "options": [
-          {
-            "id": "personal-copy",
-            "label": "Add the unit-test placement convention to Leo’s personal CLAUDE.md.",
-            "correct": false,
-            "consequence": "This fixes Leo’s checkout only. A new contributor will never receive Leo’s personal file. Put the team’s placement rule in the tracked project instructions."
-          },
-          {
-            "id": "project-instructions",
-            "label": "Add the unit-test placement and naming convention to the tracked project CLAUDE.md.",
-            "correct": true,
-            "consequence": "The next contributor’s checkout now includes the team’s unit-test convention.",
-            "next": "commit-convention"
-          },
-          {
-            "id": "copy-all",
-            "label": "Append Mara’s personal instructions to the tracked project CLAUDE.md.",
-            "correct": false,
-            "consequence": "This change shares too much. Copying Mara’s whole file would make everyone write one-paragraph reviews. Share the test layout rule and keep her review preference personal."
-          }
-        ],
-        "sceneId": "decision"
-      },
-      {
-        "id": "commit-convention",
-        "title": "Inspect the PR commit",
-        "next": "resolved",
-        "sceneId": "commit",
-        "subject": "Document unit-test placement",
-        "path": "CLAUDE.md",
-        "addedLine": "Place each unit test beside its module and name it <module>.test.ts."
-      },
-      {
-        "id": "resolved",
-        "title": "Challenge resolved",
-        "debrief": "Both sessions loaded the project’s test commands. The placement rule appeared only in Mara’s personal instructions, even though her review applied it to the whole team.",
-        "sceneId": "resolution"
-      }
-    ],
-    "commitExplanation": "The tracked project file gives every contributor the same test layout and naming rule. Mara’s one-paragraph review preference stays in her personal file, and Leo keeps his own handoff instructions."
-  }
+  ]
 }

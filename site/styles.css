@@ -250,7 +250,6 @@ a.island:hover { background: var(--purple-weak); }
 .activity-list h2 .retro-icon { margin-right: 10px; vertical-align: middle; }
 .activity-list p { margin-top: 8px; }
 .activity-list a { flex: none; }
-.study-layout { display: block; max-width: 825px; }
 .footer { background: var(--white); }
 @media (max-width: 760px) {
   .about-intro { grid-template-columns: 1fr; gap: 20px; }

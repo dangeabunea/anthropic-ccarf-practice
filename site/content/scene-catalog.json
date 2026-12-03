@@ -1,6 +1,13 @@
 {
   "scenes": [
     {
+      "id": "support-ticket",
+      "renderer": "support-ticket",
+      "use": "evidence",
+      "optionalFields": { "priority": "text", "description": "text", "attachments": "list" },
+      "fields": { "key": "text", "title": "text", "status": "text", "reporter": "text", "activity": "list" }
+    },
+    {
       "id": "terminal",
       "renderer": "evidence",
       "use": "step",

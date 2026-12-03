@@ -11,13 +11,14 @@ The product will offer free Practice Questions across all five domains and three
 
 The Domain 3 pilot offers untimed **Practice Questions** and **Challenges**, with a fresh random draw of two questions per objective from the full bank on each practice run. Inbox and Archive progress last only while the page is open. Exam Simulator is unavailable at launch.
 
-The local site publishes 60 fixed practice questions, 12 per domain. The [prototype manifest](site/content/prototype.json) selects the Domain 3 questions and two challenges. Open any domain from Inside the exam or the exam overview. Practice gives immediate explanations, a score by objective, and a fresh retake. The [shared challenge inbox](specs/unified-challenge-inbox.md) includes Leo’s instruction-scope case and [Elena’s CI review](specs/buried-review.md). Open either message, investigate, try a fix, and revisit the resolved case in Archive. Home opens the inbox with all cases. Domain pages preselect their domain in the mailbox filter. Leaving an unfinished activity discards the attempt. Reloading clears the visit.
+The local site publishes 60 fixed practice questions, 12 per domain. The [prototype manifest](site/content/prototype.json) selects the Domain 3 questions and six local challenges. Open any domain from Inside the exam or the exam overview. Practice gives immediate explanations, a score by objective, and a fresh retake. The [shared challenge inbox](specs/unified-challenge-inbox.md) includes Leo’s instruction-scope case, [Elena’s CI review](specs/buried-review.md), [Incomplete defect triage](specs/incomplete-defect-triage.md) in Domain 1, [Nine days for an in-stock item](specs/nine-days-for-in-stock.md) in Domain 2, [The AI agent that created more work](specs/the-date-nobody-printed.md) in Domain 4, and [You said Thursday](specs/you-said-thursday.md) in Domain 5. Open a message, investigate, try a fix, and revisit the resolved case in Archive. Home opens the inbox with all cases. Domain pages preselect their domain in the mailbox filter. Leaving an unfinished activity discards the attempt. Reloading clears the visit.
 
 ## Local setup
 
 Run from the repository root with Node.js 22.13 or later.
 
 ```sh
+npm --prefix site ci
 npm --prefix site start
 npm --prefix site test
 ```
@@ -26,7 +27,7 @@ Open [the local site](http://127.0.0.1:4173). To prepare a static copy, run `npm
 
 - Rename the site in [site/src/site.ts](site/src/site.ts). The browser title and wordmark use that value.
 - The [prototype content contract](specs/domain3-prototype-slice.md#d04-prototype-content-contract) describes how to publish an incident and how the build validates its references and recovery paths.
-- The [challenge authoring contract](specs/challenge-authoring-schema.md) describes the live workflow, links to the v1 JSON Schema and identifies reusable scenes for new scenarios.
+- The [challenge authoring contract](specs/challenge-authoring-schema.md) describes the live workflow, links to the versioned JSON Schemas and identifies reusable scenes for new scenarios.
 - Edit the inbox order in the [publication manifest](site/content/prototype.json) or edit individual incidents in [site/content/scenarios](site/content/scenarios). Open an incident directly using `#challenges/<scenario-id>`.
 - Edit questions in the [Domain 3 bank](v1.0-july2026/practice-questions/domain3-questions.json) or the [bank for Domains 1, 2, 4, and 5](v1.0-july2026/practice-questions/ccarf-questions-d1-d2-d4-d5.json). Preserve stable question IDs.
 - The [supplied set](v1.0-july2026/practice-questions/ccarf-questions-all-domains.json) uses the attachment’s IDs. The [published snapshot](v1.0-july2026/practice-questions/ccarf-questions-published.json) uses the site’s IDs, which are scoped to each domain.

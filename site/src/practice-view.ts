@@ -88,7 +88,7 @@ export function renderPractice(catalog: Catalog, domain = 3) {
   const needed = correctOptions(question).length;
   const finalItem = attempt.position === bank.questions.length - 1;
   return `<header class="screen-header"><p class="eyebrow">Domain ${domain}${domain === 3 ? " · Sample practice" : ""}</p><h1>Practice Questions</h1></header>
-    <div class="study-layout"><section class="panel question-panel">
+    <section class="panel question-panel">
       <div class="question-meta"><p>Question ${attempt.position + 1} of ${bank.questions.length}</p><p>Objective ${escapeHtml(question.task)}</p></div>
       <div class="progress-track" aria-hidden="true"><span style="width:${100 * (attempt.position + 1) / bank.questions.length}%"></span></div>
       <form id="question-form"><fieldset ${locked ? "disabled" : ""}>
@@ -98,6 +98,6 @@ export function renderPractice(catalog: Catalog, domain = 3) {
       </fieldset></form>
       ${locked ? `${feedback(question, bank.taskStatements[question.task].docs)}
         <div class="actions quiz-actions"><button class="button primary" data-action="${finalItem ? "practice-results" : "practice-next"}">${finalItem ? "See results" : "Next question"}</button></div>` : ""}
-    </section></div>`;
+    </section>`;
 }
 

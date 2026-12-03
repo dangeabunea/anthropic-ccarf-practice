@@ -16,9 +16,9 @@ Claude Code slash commands use a chevron. Shell reads use a dollar prompt. The d
 
 ## Authoring contract
 
-A scenario’s top-level `start` and `steps` define the published route. An evidence step selects the interactive renderer with `sceneId: "terminal"` and gives the next decision’s stable ID in `next`. The terminal workspace supplies the repository root, files keyed by path, sessions identified by character and the shared `projectInstructions` path. The first session opens initially. Each personal file is identified by its owner and path together.
+A scenario’s top-level `start` and `steps` define the published route. An evidence step selects the interactive renderer with `sceneId: "terminal"` and gives the next decision’s stable ID in `next`. In v2 the step owns its title, prompt, root and sessions. Each session lists its loaded files in display order with a scope label. Bind a shared file by ID or supply its path and contents inline. The first session opens initially.
 
-The existing commit scene identifies the target path and added convention. Resolution derives its transcript from the original file and the added line. The workspace’s `commitExplanation` supplies the explanation beside that transcript. The decision owns answer labels, consequences, retry, hints and mistake debriefs.
+The resolution owns a commit resource pointing to the shared starting file, the added convention and its explanation. The decision owns answer labels, consequences, retry, hints and mistake debriefs.
 
 The [shared scene catalog](../site/content/scene-catalog.json) defines reusable scene IDs, renderers and required fields. Each [scenario](../site/content/scenarios/works-on-my-machine.json) supplies its own evidence. The [standalone design study](../game/design-snapshots/challenge-terminal.html) and [fixture](../game/design-snapshots/challenge-terminal.json) also illustrate repository browsing, a PR comment and a commit. Its step carousel belongs to the study. The [published navigation decision](challenge-step-navigation.md) governs the site.
 

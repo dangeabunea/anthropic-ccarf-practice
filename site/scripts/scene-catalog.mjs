@@ -13,9 +13,10 @@ export function validateSceneReferences(catalog, scenarios) {
       throw new Error(`Invalid or duplicate scene ID: ${scene.id}`);
     }
     const supported = scene.use === "step" ? stepRenderers.has(scene.renderer)
-      : scene.use === "file" && scene.renderer === "file";
+      : (scene.use === "file" && scene.renderer === "file") ||
+        (scene.use === "evidence" && scene.renderer === "support-ticket");
     if (!supported) throw new Error(`Unsupported scene renderer: ${scene.id}/${scene.renderer}`);
-    for (const type of Object.values(scene.fields)) {
+    for (const type of Object.values({ ...scene.fields, ...scene.optionalFields })) {
       if (!fieldTypes.has(type)) throw new Error(`Unknown field type in ${scene.id}: ${type}`);
     }
     definitions.set(scene.id, scene);
@@ -27,9 +28,15 @@ export function validateSceneReferences(catalog, scenarios) {
     for (const [field, type] of Object.entries(scene.fields)) {
       if (!fieldTypes.get(type)(item[field])) throw new Error(`${location}: expected ${type} for ${field}`);
     }
+    for (const [field, type] of Object.entries(scene.optionalFields ?? {})) {
+      if (Object.hasOwn(item, field) && !fieldTypes.get(type)(item[field])) throw new Error(`${location}: expected ${type} for ${field}`);
+    }
   }
 
   for (const scenario of scenarios) {
+    for (const step of scenario.steps ?? []) {
+      if (step.ticket) check({ ...step.ticket, sceneId: "support-ticket" }, "evidence", `${scenario.id}/${step.id}`);
+    }
     if (!scenario.terminal) continue;
     for (const step of scenario.terminal.steps) check(step, "step", `${scenario.id}/${step.id}`);
     for (const file of scenario.terminal.files) {

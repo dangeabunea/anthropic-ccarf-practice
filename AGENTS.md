@@ -33,6 +33,17 @@ covers Domain 3; refine it before expanding to other domains.
 
 ## Authoring challenges
 
+For support-ticket evidence, follow the approved SUP-204 layout in
+[Nine days for an in-stock item](site/content/scenarios/nine-days-for-in-stock.json).
+Show the issue key and status, title, reporter and relevant priority. Put the
+incident narrative in Description and subsequent investigation notes in
+attributed Comments below it. Use the shared ticket renderer.
+
+Use the [ccar-exam-challenge skill](.agents/skills/ccar-exam-challenge/SKILL.md) to turn a scenario idea into a playable case.
+
+- Mark code excerpts with `"format": "code"`. The publisher detects the language
+  and highlights code, including answer snippets, automatically. Use a language
+  override only when the preview needs it. Keep logs and prose readable as text.
 - Author each challenge in external scenario JSON. Give it stable metadata
   and a workflow with an entry step, scene instances and explicit transitions.
   Keep case-specific dialogue, terminal sessions, file paths and contents,
@@ -51,12 +62,11 @@ covers Domain 3; refine it before expanding to other domains.
   alone. When a new interaction needs code, define its JSON contract, implement
   the shared behavior once, and test the same renderer with different authored
   data. Verify the published route through to resolution.
-- Use the [v1 scenario schema](site/content/schemas/challenge-v1.schema.json)
+- Use the [v2 scenario schema](site/content/schemas/challenge-v2.schema.json)
   and [authoring contract](specs/challenge-authoring-schema.md) when authoring
   or extending a live challenge. Associate new scenario files with the schema
-  for editor completion. The contract records the planned build integration.
-  Keep scene field definitions in one
-  place so the catalog, editor and build agree. Extend the existing
+  for editor completion. The publisher validates v2 cases against this schema.
+  Keep scene field definitions in one place so the editor and build agree. Extend the existing
   [publication checks](site/scripts/publish.mjs) for relationships across the
   data, including unique IDs, valid resource and transition targets, reachable
   steps and a path to resolution. For contract changes, cover a valid example
@@ -86,6 +96,7 @@ Preserve unrelated work already in the checkout.
 Run from the repository root:
 
 ```sh
+npm --prefix site ci
 npm --prefix site start
 npm --prefix site test
 npm --prefix site run build

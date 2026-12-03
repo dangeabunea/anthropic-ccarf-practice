@@ -16,4 +16,4 @@ Add view tests for both directions, wraparound, skipping ahead to review, resumi
 
 ## Verification
 
-Both navigation tests failed before the controls were added. All 65 tests and the static build passed after implementation. A desktop-size check in headless Edge verified wraparound, read-only preview, focus on the reviewed step, resuming a requested hint, completing and replaying the Orbit Gardens draft, and rereading Leo’s CI evidence after solving his case. The [offline playtest](../.playwright-mcp/orbit-gardens/index.html) contains the updated controls.
+Both navigation tests failed before the controls were added. All 65 tests and the static build passed after implementation. A desktop-size check in headless Edge verified wraparound, read-only preview, focus on the reviewed step, resuming a requested hint, and rereading Leo’s CI evidence after solving his case. The [offline playtest](../.playwright-mcp/orbit-gardens/index.html) contains the updated controls.

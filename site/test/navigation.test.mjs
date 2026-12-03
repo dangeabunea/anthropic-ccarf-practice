@@ -53,7 +53,7 @@ test("the home page explains why to practice here without unverifiable claims", 
   for (const card of cards) {
     assert.match(card, /<\/h3><p>[^<]+<\/p><p class="benefit-gain"><strong>You get:<\/strong> [^<]+<\/p>/);
   }
-  assert.match(page, /Challenges in Domain 3/);
+  assert.match(page, /Challenges in Domain 1, Domain 2, Domain 3/);
   assert.doesNotMatch(page, /pass rate|guarantee|\d+\s*min\b|progress is saved|harder than the (real )?exam|\d[\d,]* (students|learners)/i);
 });
 

@@ -1,0 +1,361 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CCAR-F challenge with scene-owned resources (v2)",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor association with the versioned authoring schema."
+    },
+    "id": {
+      "$ref": "challenge-v1.schema.json#/$defs/id"
+    },
+    "domainId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "title": {
+      "$ref": "challenge-v1.schema.json#/$defs/text"
+    },
+    "difficulty": {
+      "$ref": "challenge-v1.schema.json#/$defs/text"
+    },
+    "objectiveIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "challenge-v1.schema.json#/$defs/text"
+      },
+      "uniqueItems": true
+    },
+    "senderId": {
+      "$ref": "challenge-v1.schema.json#/$defs/id"
+    },
+    "characterIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "challenge-v1.schema.json#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "minutes": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "briefing": {
+      "$ref": "challenge-v1.schema.json#/$defs/text"
+    },
+    "dialogue": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "challenge-v1.schema.json#/$defs/dialogueLine"
+      }
+    },
+    "start": {
+      "$ref": "challenge-v1.schema.json#/$defs/id"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "challenge-v1.schema.json#/$defs/proseEvidence"
+          },
+          {
+            "$ref": "#/$defs/inspection"
+          },
+          {
+            "$ref": "#/$defs/decision"
+          },
+          {
+            "$ref": "#/$defs/resolution"
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "schemaVersion": {
+      "const": 2
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "challenge-v1.schema.json#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/file"
+          }
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "domainId",
+    "title",
+    "difficulty",
+    "objectiveIds",
+    "senderId",
+    "characterIds",
+    "minutes",
+    "briefing",
+    "start",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "file": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "text": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "language": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "path",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "binding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "$ref": "challenge-v1.schema.json#/$defs/text"
+            },
+            "fileId": {
+              "$ref": "challenge-v1.schema.json#/$defs/id"
+            }
+          },
+          "required": [
+            "scope",
+            "fileId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "$ref": "challenge-v1.schema.json#/$defs/text"
+            },
+            "path": {
+              "$ref": "challenge-v1.schema.json#/$defs/text"
+            },
+            "text": {
+              "$ref": "challenge-v1.schema.json#/$defs/text"
+            },
+            "language": {
+              "$ref": "challenge-v1.schema.json#/$defs/text"
+            }
+          },
+          "required": [
+            "scope",
+            "path",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "$ref": "challenge-v1.schema.json#/$defs/id"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/binding"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "characterId",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "inspection": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "challenge-v1.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "evidence"
+        },
+        "sceneId": {
+          "const": "terminal"
+        },
+        "title": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "prompt": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "root": {
+              "$ref": "challenge-v1.schema.json#/$defs/text"
+            },
+            "sessions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/session"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "root",
+            "sessions"
+          ],
+          "additionalProperties": false
+        },
+        "next": {
+          "$ref": "challenge-v1.schema.json#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "sceneId",
+        "title",
+        "prompt",
+        "resources",
+        "next"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "$ref": "challenge-v1.schema.json#/$defs/decisionFields",
+      "properties": {
+        "title": {
+          "$ref": "challenge-v1.schema.json#/$defs/text",
+          "description": "Optional section heading above the decision evidence."
+        },
+        "sections": {
+          "description": "Excerpts and cast dialogue in the order shown before the decision question. Use in place of excerpts.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/decisionSection" }
+        }
+      },
+      "not": { "required": ["excerpts", "sections"] },
+      "unevaluatedProperties": false
+    },
+    "decisionSection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "excerpt" },
+            "excerpt": { "$ref": "challenge-v1.schema.json#/$defs/excerpt" }
+          },
+          "required": ["type", "excerpt"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "dialogue" },
+            "lines": { "$ref": "#/properties/dialogue" }
+          },
+          "required": ["type", "lines"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "resolution": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "challenge-v1.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "resolution"
+        },
+        "debrief": {
+          "$ref": "challenge-v1.schema.json#/$defs/text"
+        },
+        "excerpts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "challenge-v1.schema.json#/$defs/excerpt"
+          }
+        },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "challenge-v1.schema.json#/$defs/reference"
+          }
+        },
+        "review": {
+          "$ref": "challenge-v1.schema.json#/$defs/review"
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "commit": {
+              "type": "object",
+              "properties": {
+                "fileId": {
+                  "$ref": "challenge-v1.schema.json#/$defs/id"
+                },
+                "addedLine": {
+                  "$ref": "challenge-v1.schema.json#/$defs/text"
+                },
+                "explanation": {
+                  "$ref": "challenge-v1.schema.json#/$defs/text"
+                }
+              },
+              "required": [
+                "fileId",
+                "addedLine",
+                "explanation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "commit"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "debrief",
+        "references"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

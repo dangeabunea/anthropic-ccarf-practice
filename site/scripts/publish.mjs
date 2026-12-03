@@ -1,3 +1,4 @@
+import { compileScenes } from "./challenge-scenes.mjs";
 import { validateBank } from "../src/study.ts";
 
 function check(condition, message) {
@@ -72,6 +73,14 @@ function validateSteps(scenario) {
     check(scenario.characterIds.includes(line.characterId), `Unknown speaker in ${at}`);
     text(line.text, `dialogue in ${at}`);
   }
+  function validateExcerpt(excerpt, step, at) {
+    if (excerpt.intro !== undefined) text(excerpt.intro, `excerpt introduction in ${at}`);
+    if (excerpt.afterDebrief !== undefined) {
+      check(step.type === "resolution" && typeof excerpt.afterDebrief === "boolean", `Invalid debrief excerpt placement in ${at}`);
+    }
+    text(excerpt.label, `excerpt label in ${at}`);
+    text(excerpt.text, `excerpt text in ${at}`);
+  }
   if (scenario.dialogue !== undefined) {
     check(Array.isArray(scenario.dialogue) && scenario.dialogue.length, `Invalid dialogue in ${scenario.id}`);
     for (const line of scenario.dialogue) validateDialogueLine(line, scenario.id);
@@ -88,9 +97,21 @@ function validateSteps(scenario) {
     if (step.sceneId !== undefined) {
       check(step.type === "evidence" && step.sceneId === "terminal", `Unknown scene in ${at}`);
       check(steps.get(step.next)?.type === "decision", `Invalid terminal destination in ${at}`);
-      validateTerminalWorkspace(scenario, at);
+      if (scenario.schemaVersion === undefined) validateTerminalWorkspace(scenario, at);
       targets.push(step.next);
       backward.get(step.next).push(step.id);
+    }
+    for (const attachment of step.ticket?.attachments ?? []) validateExcerpt(attachment, step, at);
+    if (step.excerpts !== undefined) {
+      check(Array.isArray(step.excerpts) && step.excerpts.length, `Invalid excerpts in ${at}`);
+      for (const excerpt of step.excerpts) validateExcerpt(excerpt, step, at);
+    }
+    if (step.sections !== undefined) {
+      check(scenario.schemaVersion === 2, `Decision sections require schema version 2 in ${at}`);
+      for (const section of step.sections) {
+        if (section.type === "excerpt") validateExcerpt(section.excerpt, step, at);
+        else for (const line of section.lines) validateDialogueLine(line, at);
+      }
     }
     if (step.type === "resolution") {
       if (step.review !== undefined) {
@@ -114,31 +135,37 @@ function validateSteps(scenario) {
     }
     check(["evidence", "decision"].includes(step.type), `Unknown step type in ${at}`);
     text(step.prompt, `prompt in ${at}`);
-    if (step.excerpts !== undefined) {
-      check(Array.isArray(step.excerpts) && step.excerpts.length, `Invalid excerpts in ${at}`);
-      for (const excerpt of step.excerpts) {
-        text(excerpt.label, `excerpt label in ${at}`);
-        text(excerpt.text, `excerpt text in ${at}`);
-      }
+    if (step.context !== undefined) text(step.context, `step context in ${at}`);
+    if (step.dialogue !== undefined) {
+      check(step.type === "evidence" && !step.sceneId && Array.isArray(step.dialogue) && step.dialogue.length, `Invalid dialogue in ${at}`);
+      for (const line of step.dialogue) validateDialogueLine(line, at);
     }
     if (step.sceneId === "terminal" && step.options === undefined) continue;
     const options = indexById(step.options, at);
     check(options.size, `Missing options in ${at}`);
     if (step.type === "decision") {
+      if (step.fields || step.requiredFields) {
+        check(Array.isArray(step.fields) && Array.isArray(step.requiredFields) && step.requiredFields.length &&
+          step.requiredFields.every(field => step.fields.includes(field)), `Invalid required fields in ${at}`);
+        check(step.options.length === 2, `Field selection needs two outcomes in ${at}`);
+      }
       text(step.hint, `hint in ${at}`);
       check(step.options.some(o => o.correct === true) && step.options.some(o => o.correct === false), `Missing success or recovery in ${at}`);
     }
     for (const option of options.values()) {
       text(option.label, `option label in ${at}`);
       let target = option.next;
+      const destination = steps.get(target);
       if (step.type === "evidence") {
-        text(option.reveal, `reveal in ${at}`);
-        check(["evidence", "decision"].includes(steps.get(target)?.type), `Invalid evidence target in ${at}`);
+        if (option.reveal !== undefined) text(option.reveal, `reveal in ${at}`);
+        check(["evidence", "decision"].includes(destination?.type) ||
+          (destination?.type === "resolution" && option.reveal !== undefined), `Invalid evidence target in ${at}`);
       } else {
         text(option.consequence, `consequence in ${at}`);
         check(typeof option.correct === "boolean", `Invalid correctness in ${at}`);
         if (option.correct) {
-          check(["decision", "resolution"].includes(steps.get(target)?.type) && !("retry" in option), `Invalid success target in ${at}`);
+          check((["decision", "resolution"].includes(destination?.type) ||
+            (destination?.type === "evidence" && !destination.sceneId)) && !("retry" in option), `Invalid success target in ${at}`);
         } else {
           target = option.retry;
           check(target === step.id && !("next" in option), `Invalid retry in ${at}`);
@@ -200,7 +227,7 @@ export function publishCatalog({ manifest, bank, additionalBank, campaigns, scen
     for (const id of scenario.objectiveIds) usedObjectives.add(id);
     for (const member of select(scenario.characterIds, registry, scenario.id)) cast.add(member);
     check(scenario.characterIds.includes(scenario.senderId), `Unknown sender in ${scenario.id}`);
-    validateSteps(scenario);
+    if (scenario.schemaVersion === undefined) validateSteps(scenario);
   }
   if (manifest.featuredCharacterIds?.length) {
     for (const member of select(manifest.featuredCharacterIds, registry, "featured characters")) cast.add(member);
@@ -218,7 +245,11 @@ export function publishCatalog({ manifest, bank, additionalBank, campaigns, scen
   return {
     practiceBanks: { ...(additionalBank ? publishAdditionalBanks(additionalBank) : {}), 3: sampleBank },
     bank: sampleBank,
-    scenarios: published,
+    scenarios: published.map(scenario => {
+      const compiled = compileScenes(scenario);
+      if (scenario.schemaVersion !== undefined) validateSteps(compiled);
+      return compiled;
+    }),
     campaigns: publishedCampaigns,
     characters: [...cast].map(({ id, name, portrait, role, intro }) => {
       text(name, `character name for ${id}`);

@@ -14,29 +14,43 @@ export type Bank = {
   questions: Question[];
 };
 
-type Evidence = { id: string; label: string; reveal: string; next: string };
-type Excerpt = { label: string; text: string };
-type DialogueLine = { characterId: string; text: string };
+type Evidence = { id: string; label: string; reveal?: string; next: string };
+type CodeLanguage = "javascript" | "typescript" | "json" | "yaml" | "bash" | "python";
+export type Excerpt = {
+  format?: "code" | "diff" | CodeLanguage | "prose" | "document"; collapsible?: boolean; afterDebrief?: boolean;
+  intro?: string; label: string; text: string; highlightedHtml?: string; highlightedLines?: string[];
+};
+export type DialogueLine = { characterId: string; text: string };
+type DecisionSection =
+  | { type: "excerpt"; excerpt: Excerpt }
+  | { type: "dialogue"; lines: DialogueLine[] };
 export type ReviewThread = {
   pullRequest: number; file: string; line: number; code: string;
+  highlightedCode?: string; highlightedPayload?: string;
   bot: string; severity: "low" | "medium" | "high"; message: string; reply: DialogueLine;
 };
-type Fix = { id: string; label: string; consequence: string } & (
+export function reviewPayload({ file, line, severity, message }: ReviewThread) {
+  return JSON.stringify({ structured_output: { findings: [{ file, line, severity, message }] } }, null, 2);
+}
+export type Fix = { id: string; label: string; consequence: string; snippet?: { language?: CodeLanguage; text: string; collapsible?: boolean; highlightedHtml?: string } } & (
   { correct: true; next: string } | { correct: false; retry: string; mistakeDebrief: string }
 );
-export type Step =
-  | { id: string; type: "evidence"; sceneId?: undefined; next?: undefined; prompt: string; excerpts?: Excerpt[]; options: Evidence[] }
-  | { id: string; type: "evidence"; sceneId: "terminal"; next: string; prompt: string; excerpts?: Excerpt[]; options?: Evidence[] }
-  | { id: string; type: "decision"; prompt: string; excerpts?: Excerpt[]; hint: string; options: Fix[] }
-  | { id: string; type: "resolution"; review?: ReviewThread; debrief: string; references: { label: string; url: string }[] };
-export type TerminalWorkspace = {
-  root: string;
-  projectInstructions: string;
-  commitExplanation: string;
-  files: { path: string; text: string }[];
-  sessions: { characterId: string; memoryPath: string; excerpt: string }[];
-  steps: { id: string; title: string; sceneId: string; path?: string; addedLine?: string; prompt?: string; sessions?: boolean }[];
+export type SceneFile = { path: string; text: string; language?: string; highlightedHtml?: string };
+export type TerminalStep = {
+  id: string; type: "evidence"; sceneId: "terminal"; title: string; prompt: string; next: string;
+  resources: { root: string; sessions: { characterId: string; files: (SceneFile & { scope: string })[] }[] };
 };
+export type CommitResource = { file: SceneFile; addedLine: string; explanation: string };
+export type SupportTicket = {
+  key: string; title: string; status: string; reporter: string; priority?: string; description?: string;
+  attachments?: Excerpt[];
+  activity: { author: string; text: string }[];
+};
+export type Step =
+  | { id: string; type: "evidence"; sceneId?: undefined; next?: undefined; context?: string; dialogue?: DialogueLine[]; ticket?: SupportTicket; prompt: string; excerpts?: Excerpt[]; options: Evidence[] }
+  | TerminalStep
+  | { id: string; type: "decision"; title?: string; context?: string; fields?: string[]; requiredFields?: string[]; prompt: string; excerpts?: Excerpt[]; sections?: DecisionSection[]; hint: string; options: Fix[] }
+  | { id: string; type: "resolution"; resources?: { commit: CommitResource }; review?: ReviewThread; excerpts?: Excerpt[]; debrief: string; references: { label: string; url: string }[] };
 export type Scenario = {
   id: string;
   domainId: number;
@@ -48,7 +62,6 @@ export type Scenario = {
   minutes: number;
   briefing: string;
   dialogue?: DialogueLine[];
-  terminal?: TerminalWorkspace;
   start: string;
   steps: Step[];
 };

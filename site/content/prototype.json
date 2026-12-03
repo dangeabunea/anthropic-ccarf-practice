@@ -17,6 +17,10 @@
   ],
   "scenarioIds": [
     "works-on-my-machine",
-    "buried-in-the-build-log"
+    "buried-in-the-build-log",
+    "incomplete-defect-triage",
+    "nine-days-for-in-stock",
+    "the-date-nobody-printed",
+    "you-said-thursday"
   ]
 }
