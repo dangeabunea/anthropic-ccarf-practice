@@ -23,7 +23,7 @@
       "sections": [
         {
           "type": "heading",
-          "text": "What the customer sees"
+          "text": "Check the failed invoice"
         },
         {
           "type": "support-ticket",
@@ -73,7 +73,7 @@
       "sections": [
         {
           "type": "heading",
-          "text": "How a billing email becomes a database record"
+          "text": "Inspect the importer’s prompt and tools"
         },
         {
           "type": "dialogue",
@@ -117,7 +117,7 @@
           "excerpt": {
             "label": "Current tool setting",
             "text": "{\n  \"tool_choice\": {\n    \"type\": \"auto\"\n  }\n}",
-            "intro": "The importer expects JSON text in `invoice_json` or `credit_note_json`. Despite the names, each schema accepts any string. The importer calls `JSON.parse` on that string before saving the record.",
+            "intro": "The importer handles one attachment at a time and uses a Claude model and settings that support forced tool use. It expects JSON text in `invoice_json` or `credit_note_json`. Each schema accepts any string, so the importer calls `JSON.parse` on that string before saving.",
             "format": "code"
           }
         },
@@ -149,6 +149,10 @@
       "hint": "A credit note reduces what the customer owes. What would happen if every attachment went to the invoice tool?",
       "sections": [
         {
+          "type": "heading",
+          "text": "Run 1 · Claude replied without a tool call"
+        },
+        {
           "type": "text",
           "text": "The importer needs a tool call to save a record. Follow the first test run to see why a clerk still had to type in this invoice."
         },
@@ -177,7 +181,7 @@
         },
         {
           "type": "question",
-          "text": "Which `tool_choice` setting requires Claude to call a tool while letting it choose between the invoice and credit note tools?"
+          "text": "The billing inbox accepts invoices and credit notes. Which setting requires a tool call and lets Claude pick the tool that matches the attachment?"
         },
         {
           "type": "choices",
@@ -196,9 +200,9 @@
             },
             {
               "id": "any",
-              "label": "Use `any` so Claude must choose one of the registered tools.",
+              "label": "Use `any` and let Claude choose the matching tool.",
               "correct": true,
-              "consequence": "Each completed call names the selected document tool.",
+              "consequence": "Claude selects an available document tool. The importer can run the call once it receives the complete input.",
               "next": "run-tools",
               "snippet": {
                 "text": "{\n  \"tool_choice\": {\n    \"type\": \"any\",\n    \"disable_parallel_tool_use\": true\n  }\n}",
@@ -209,7 +213,7 @@
               "id": "invoice-only",
               "label": "Use `tool` and name the invoice extractor for every attachment.",
               "correct": false,
-              "consequence": "This works for QR-1187. If the next attachment is a credit note, forcing the invoice tool could increase the amount owed when it should decrease.",
+              "consequence": "The invoice tool fits QR-1187. A credit note would also go to that tool, which records an amount owed instead of a credit.",
               "retry": "tool-choice",
               "mistakeDebrief": "Forcing a named tool sends every document through that one tool.",
               "snippet": {
@@ -228,11 +232,11 @@
       "sections": [
         {
           "type": "heading",
-          "text": "The importer now requires one tool call per attachment"
+          "text": "Require one tool call per attachment"
         },
         {
           "type": "text",
-          "text": "With `any`, Claude must select an available tool. Disabling parallel calls limits the response to one call. The importer holds interrupted responses for review. Let’s see what Claude sends to the invoice tool."
+          "text": "With this model and setting, `any` requires a tool call. Disabling parallel calls limits a completed response to one tool call. The importer holds interrupted responses for review. Run QR-1187 again to see what the tool receives."
         },
         {
           "type": "excerpt",
@@ -258,8 +262,12 @@
       "id": "output-contract",
       "type": "decision",
       "entryFeedback": "authored",
-      "hint": "A tool call already has an input object. Which contract lets that object carry an invoice number and a numeric total directly?",
+      "hint": "In the tool call from run 2, which value failed to parse, and what type does the tool definition give it?",
       "sections": [
+        {
+          "type": "heading",
+          "text": "Run 2 · The tool could not parse its input"
+        },
         {
           "type": "text",
           "text": "This time Claude calls the invoice tool. Follow the text Claude sends to the tool and the error the tool sends back."
@@ -298,7 +306,7 @@
         },
         {
           "type": "question",
-          "text": "How can we use tool calling to enforce structured JSON output with an invoice number and a numeric total?"
+          "text": "Which change gives the importer an invoice number and a numeric total without parsing a string inside the tool input?"
         },
         {
           "type": "choices",
@@ -317,13 +325,13 @@
             },
             {
               "id": "strict-text",
-              "label": "Enable strict validation on the existing `invoice_json` field.",
+              "label": "Keep `invoice_json` as a string and use strict validation for the wrapper.",
               "correct": false,
               "consequence": "The sentence in the log is a valid string. It satisfies a schema that asks for a string, even when the handler cannot parse its contents.",
               "retry": "output-contract",
               "mistakeDebrief": "Strict validation checks only the structure described in the schema.",
               "snippet": {
-                "text": "const tool = { ...invoiceTool, strict: true };",
+                "text": "{\n  \"name\": \"extract_invoice\",\n  \"description\": \"Save a supplier invoice. Return the saved ID or an import error.\",\n  \"strict\": true,\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"invoice_json\": {\n        \"type\": \"string\"\n      }\n    },\n    \"required\": [\n      \"invoice_json\"\n    ],\n    \"additionalProperties\": false\n  }\n}",
                 "collapsible": true
               }
             },
@@ -353,7 +361,7 @@
         },
         {
           "type": "text",
-          "text": "Each tool definition already contains an `input_schema`. We keep the tool names and replace the single text field with individual fields. We set `strict: true` on each tool and send both updated definitions in the request’s `tools` array. There is no separate schema registration step."
+          "text": "Keep both tool names. Update each `input_schema` to define the fields directly. Set `strict: true` on both tools and send the definitions in the request’s `tools` array."
         },
         {
           "type": "excerpt",
@@ -405,11 +413,15 @@
       "id": "missing-fields",
       "type": "decision",
       "entryFeedback": "authored",
-      "hint": "Quay printed an issue date and the terms “Net 30.” Can you point to a separately printed due date or purchase order number?",
+      "hint": "In QR-1187.txt, what appears beside the issue date? Where would you find a separate due date or PO number?",
       "sections": [
         {
+          "type": "heading",
+          "text": "Run 3 · The accepted record has unsupported values"
+        },
+        {
           "type": "text",
-          "text": "The importer accepted the JSON, but Claude fabricated two values. It invented November 1 as the due date and copied the invoice number into the purchase order field. Compare the record with the original invoice."
+          "text": "The importer accepted the record. Compare the due date and purchase order fields with the original invoice to see which values the supplier actually printed."
         },
         {
           "type": "excerpt",
@@ -481,11 +493,11 @@
       "sections": [
         {
           "type": "heading",
-          "text": "Give Claude a way to report missing fields"
+          "text": "Allow missing source values"
         },
         {
           "type": "text",
-          "text": "We removed “Fill every field.” The schema now keeps both keys required and allows `null`. Each field description tells Claude when to use it. The scheduler uses the printed terms to calculate the payment date."
+          "text": "The updated schema keeps both keys required and allows `null`. The invoice tool now includes the printed terms, which the scheduler uses to calculate the payment date. The revised prompt tells Claude to report missing values explicitly."
         },
         {
           "type": "excerpt",
@@ -494,6 +506,14 @@
             "text": "{\n  \"name\": \"extract_invoice\",\n  \"description\": \"Save a supplier invoice. Return the saved ID or an import error.\",\n  \"strict\": true,\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"invoice_number\": { \"type\": \"string\" },\n      \"invoice_date\": { \"type\": \"string\" },\n      \"total\": { \"type\": \"number\" },\n      \"due_date\": {\n        \"type\": [\"string\", \"null\"],\n        \"description\": \"Printed due date only. Return null if absent.\"\n      },\n      \"po_number\": {\n        \"type\": [\"string\", \"null\"],\n        \"description\": \"Printed PO only. Return null if absent.\"\n      },\n      \"payment_terms\": {\n        \"type\": [\"string\", \"null\"],\n        \"description\": \"Copy terms as printed. Return null if absent.\"\n      }\n    },\n    \"required\": [\n      \"invoice_number\", \"invoice_date\", \"total\",\n      \"due_date\", \"po_number\", \"payment_terms\"\n    ],\n    \"additionalProperties\": false\n  }\n}",
             "collapsible": false,
             "format": "code"
+          }
+        },
+        {
+          "type": "excerpt",
+          "excerpt": {
+            "label": "Revised prompt instructions",
+            "format": "prose",
+            "text": "Read the email and its attachment and use the matching tool. For invoices, copy the printed payment terms and return `null` for any missing due date, PO number, or terms. Leave calculation and purchasing checks to the importer."
           }
         },
         {
@@ -526,7 +546,7 @@
         {
           "type": "text",
           "heading": "Debrief",
-          "text": "On run 1, Claude reported the missing fields. With `auto`, it could reply in plain language and skip the tool. On run 2, `any` required a call. Claude chose `extract_invoice` but put “Here is the invoice” inside `invoice_json`. The tool replied in plain language with a JSON parsing error. A strict input schema fixed that syntax problem by giving the importer separate fields. Run 3 exposed a semantic error. Claude fabricated a due date and a PO number that both passed validation as strings. On run 4, the nullable fields let Claude report both values as missing. The scheduler calculated November 4 from the printed terms and held payment for the PO."
+          "text": "Run 1 used `auto`, so Claude could reply in prose without calling a tool. Run 2 required a call, but the importer still had to parse a sentence inside `invoice_json`. With a strict typed schema, the importer reads each field directly. Run 3 showed that a well-formed record can still contain unsupported facts. In run 4, nullable fields captured what the supplier omitted. The scheduler used “Net 30” to calculate November 4, and the missing PO kept the payment on hold."
         },
         {
           "type": "excerpt",
@@ -544,11 +564,11 @@
           "references": [
             {
               "label": "Claude Platform Docs · Define tools",
-              "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+              "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use"
             },
             {
               "label": "Claude Platform Docs · Structured outputs",
-              "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+              "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs#json-schema-limitations"
             }
           ]
         }

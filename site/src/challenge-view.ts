@@ -32,7 +32,7 @@ function legacyStep(step: Exclude<Step, { type: "resolution" }>): Section[] {
   return content;
 }
 
-function positionStep(sections: Section[], decision: boolean, focus: boolean): Section[] {
+function positionStep(sections: Section[], decision: boolean, focus: boolean, hint?: string): Section[] {
   const [first, ...rest] = sections;
   if (!decision) return first.type === "heading" ? [{ ...first, focus }, ...rest] : sections;
   const title = first.type === "heading" ? first : undefined;
@@ -42,11 +42,12 @@ function positionStep(sections: Section[], decision: boolean, focus: boolean): S
   const question = body[questionAt] as Section<"question">;
   const positioned: Section[] = title ? [{ ...title, focus }] : [];
   if (evidence.length) positioned.push({ type: "evidence-group", sections: evidence, focus: focus && !title });
+  if (hint) positioned.push({ type: "feedback", kind: "hint", text: hint, level: title ? 3 : 2 });
   positioned.push({ ...question, level: title ? 3 : 2, focus: focus && !title && !evidence.length });
   return [...positioned, ...body.slice(questionAt + 1)];
 }
 
-export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "characters">, visit: ChallengeVisit) {
+export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "characters" | "endingArtwork">, visit: ChallengeVisit) {
   const scenarios = new Map(catalog.scenarios.map(scenario => [scenario.id, scenario]));
   const characters = new Map(catalog.characters.map(character => [character.id, character]));
   const names = new Map(catalog.characters.map(character => [character.id, character.name]));
@@ -127,7 +128,8 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
         ...(hint ? [] : [{ label: "Show a hint", id: "hint", style: "secondary" }]),
       ] });
     } else if (step.type !== "resolution") {
-      sections.push(...positionStep(step.scene ?? legacyStep(step), step.type === "decision", !feedback));
+      const hint = step.type === "decision" && attempt.hinted.has(step.id) ? step.hint : undefined;
+      sections.push(...positionStep(step.scene ?? legacyStep(step), step.type === "decision", !feedback, hint));
       if (step.type === "evidence" && step.sceneId === "terminal") {
         sections.push({ type: "actions", actions: [{ id: "finish-inspection", label: "Choose a fix" }] });
       }
@@ -135,28 +137,37 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
     return renderScene(sections, { characters, names, sessionId: attempt.sessionId, inspectionMode: attempt.inspectionMode });
   }
 
-  function savedDebrief(result: Debrief, id: string, context: MailboxContext, correct = false) {
-    const outcome: Section = { type: "outcome", text: result.consequence, correct };
-    const mistakes: Section = { type: "mistake-review", mistakes: result.mistakes };
-    const content: Section[] = result.scene?.map(section =>
-      section.type === "outcome" ? outcome : section.type === "mistake-review" ? mistakes : section) ?? [
+  function savedDebrief(result: Debrief, id: string, context: MailboxContext) {
+    const body: Section[] = result.scene?.filter(section =>
+      section.type !== "outcome" && section.type !== "mistake-review" && section.type !== "references") ?? [
       ...(result.review ? [{ type: "pull-request-review" as const, review: result.review }] : []),
       ...(result.commit ? [{ type: "commit-preview" as const, commit: result.commit }] : []),
-      outcome,
       ...excerpts(result.excerpts?.filter(item => !item.afterDebrief)),
       { type: "text", heading: "Debrief", text: result.debrief },
       ...excerpts(result.excerpts?.filter(item => item.afterDebrief)),
-      mistakes,
-      { type: "references", references: result.references },
     ];
-    return renderScene([
-      { type: "heading", text: "Challenge resolved", resolved: true, focus: true },
-      ...content,
+    const debriefAt = body.findIndex(section => section.type === "text" && section.heading === "Debrief");
+    const evidence = debriefAt < 0 ? body : body.slice(0, debriefAt);
+    const debrief = debriefAt < 0 ? [] : body.slice(debriefAt).map((section, index) =>
+      index === 0 && section.type === "text" ? { ...section, heading: "Why it worked" } : section);
+    return `<div class="case-resolution">${renderScene([
+      { type: "ending-banner", artwork: catalog.endingArtwork, scenarioId: id },
+      { type: "outcome", text: result.consequence },
+      ...(evidence.length ? [{ type: "heading" as const, text: "Evidence", level: 3 as const }, ...evidence] : []),
+      ...debrief,
+      ...(result.mistakes.length ? [
+        { type: "heading" as const, text: "Review your choices", level: 3 as const },
+        { type: "mistake-review" as const, mistakes: result.mistakes },
+      ] : []),
+      ...(result.references.length ? [
+        { type: "heading" as const, text: "References", level: 3 as const },
+        { type: "references" as const, references: result.references },
+      ] : []),
       { type: "actions", actions: [
-        { label: context.archive ? "Return to Archive" : "Return to inbox", href: challengeHash(context) },
+        { label: context.archive ? "Return to Archive" : "Return to Inbox", href: challengeHash(context) },
         { label: "Replay challenge", id: "replay", style: "secondary", value: id },
       ] },
-    ], { characters });
+    ], { characters })}</div>`;
   }
 
   function render(id?: string, context: MailboxContext = {}) {
@@ -175,7 +186,7 @@ export function createChallengeView(catalog: Pick<Catalog, "scenarios" | "charac
       return readingPane(scenario, context, briefing(scenario));
     }
     const content = attempt.step.type === "resolution" && saved
-      ? savedDebrief(saved, scenario.id, context, attempt.feedback?.kind === "correct") : investigation(attempt);
+      ? savedDebrief(saved, scenario.id, context) : investigation(attempt);
     return `<div class="case-detail"><a class="text-link case-back" href="${challengeHash(context)}">← ${context.archive ? "Archive" : "Inbox"}</a>
       <header class="screen-header"><p class="eyebrow">Objective ${scenario.objectiveIds.map(escapeHtml).join(" · ")}</p>
       <h1>${escapeHtml(scenario.title)}</h1></header><section class="case-panel">${content}</section></div>`;

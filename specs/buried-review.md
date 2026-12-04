@@ -1,6 +1,6 @@
 # Claude Code Review: The Missing PR Comment
 
-Elena hosts the second playable Domain 3 incident, after Leo’s case. The setting comes from [Scenario 5, Claude Code for Continuous Integration](../v1.0-july2026/exam-guide.pdf#page=4). The assessed skill is producing structured findings for inline PR comments under [Domain 3, task 3.6](../v1.0-july2026/exam-guide.pdf#page=15). The case follows the [pilot challenge rules](pilot-challenges.md). All PR activity is simulated.
+Elena hosts the second playable Domain 3 incident, after Leo’s case. The setting comes from [Scenario 5, Claude Code for Continuous Integration](../v1.1-nov2026/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf#page=4). The assessed skill is producing structured findings for inline PR comments under [Domain 3, task 3.6](../v1.1-nov2026/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf#page=15). The case follows the [pilot challenge rules](pilot-challenges.md). All PR activity is simulated.
 
 1. Open Elena’s challenge from the shared inbox or its direct link. Home opens all cases and the Domain 3 shortcut preselects that domain. Read Elena and Leo’s exchange, inspect the changed shipping method in PR #218, then open the timestamped build output directly, identify the step number that printed the finding, then inspect pr-review.yaml before discussing the finding.
 2. Try JSON output. Inspect the text in the result envelope. Choose the command that also passes the schema. A mistaken choice offers a consequence, hint and retry.

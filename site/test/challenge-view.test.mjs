@@ -95,8 +95,8 @@ test("invoice investigation shows the setup and each schema before revealing the
   choose("nullable");
   assert.doesNotMatch(screen(), /Can a made-up PO/);
   choose("continue");
-  assert.match(screen(), /Challenge resolved.*2026-11-04.*On hold/s);
-  assert.match(screen(), /Debrief.*Can a made-up PO.*purchasing system/s);
+  assert.match(screen(), /Challenge Resolved.*2026-11-04.*On hold/s);
+  assert.match(screen(), /Why it worked.*Can a made-up PO.*purchasing system/s);
 });
 
 test("inventory repairs show the question beside the choices and release QA results on request", async () => {
@@ -107,10 +107,10 @@ test("inventory repairs show the question beside the choices and release QA resu
   screen();
   view.act("challenge-begin", "");
   assert.match(screen(), /Reported by[\s\S]*Mara[\s\S]*<h4>Description<\/h4>[\s\S]*The checkout team[\s\S]*<h4>Comments<\/h4>[\s\S]*<strong>Leo<\/strong>/);
-  assert.match(screen(), /High priority[\s\S]*The checkout team[\s\S]*<strong>Leo<\/strong>[\s\S]*93 of 300[\s\S]*<code>check_stock<\/code>[\s\S]*<code>check_availability_for_country<\/code>[\s\S]*<code>create_backorder<\/code>[\s\S]*<\/article>/);
+  assert.match(screen(), /High priority[\s\S]*The checkout team[\s\S]*<strong>Leo<\/strong>[\s\S]*<code>check_stock<\/code>[\s\S]*<code>check_availability_for_country<\/code>[\s\S]*<code>create_backorder<\/code>[\s\S]*<strong>Ravi<\/strong>[\s\S]*93 of 300[\s\S]*<\/article>/);
   choose("inspect");
   assert.equal((screen().match(/data-action="challenge-choice"/g) ?? []).length, 2);
-  assert.match(screen(), /Inventory tool registrations[\s\S]*Which change would you test first\?<\/h2>\s*<div class="case-options">/);
+  assert.match(screen(), /Compare the inventory tools[\s\S]*Inventory tool registrations[\s\S]*Which change would help Claude choose the right lookup for an unfamiliar question\?<\/h3>\s*<div class="case-options">/);
   assert.match(screen(), /Describe what each tool returns and when Claude should or shouldn’t call it\./);
   choose("rename");
   assert.match(screen(), /Correct[\s\S]*check_stock[\s\S]*check_availability_for_country[\s\S]*Ship to QA and collect results/);
@@ -124,10 +124,11 @@ test("inventory repairs show the question beside the choices and release QA resu
 
   assert.doesNotMatch(screen(), /10%/);
   choose("ship-to-qa");
-  assert.match(screen(), /10%[\s\S]*Tool registrations tested by QA[\s\S]*class="case-dialogue-line"[\s\S]*src="\.\/leo-base\.png"[\s\S]*<strong>Leo<\/strong>[\s\S]*all 30 wrong calls to <code>check_stock<\/code>[\s\S]*check the agent prompt[\s\S]*Agent prompt · current inventory routing[\s\S]*<h2[^>]*>[^<]+\?<\/h2>\s*<div class="case-options">/);
+  assert.match(screen(), /10%[\s\S]*Tool registrations tested by QA[\s\S]*class="case-dialogue-line"[\s\S]*src="\.\/ravi-base\.png"[\s\S]*<strong>Ravi<\/strong>[\s\S]*<code>check_stock<\/code>[\s\S]*agent prompt[\s\S]*Agent prompt · current inventory routing[\s\S]*<h3[^>]*>[^<]+\?<\/h3>\s*<div class="case-options">/);
   assert.match(screen(), /Replace the vague routing rules with explicit instructions for purchase questions and physical counts\./);
   choose("intent");
-  assert.match(screen(), /Replacement system prompt[\s\S]*<code>check_availability_for_country<\/code>[\s\S]*<code>check_stock<\/code>[\s\S]*<code>create_backorder<\/code>[\s\S]*<code>check_availability_for_country<\/code>/);
+  assert.match(screen(), /Ravi’s evaluation.*case-dialogue-line.*ravi-base\.png.*three misses/s);
+  assert.match(screen(), /Replacement system prompt[\s\S]*<code>check_availability_for_country<\/code>[\s\S]*<code>check_stock<\/code>[\s\S]*<code>check_availability_for_country<\/code>[\s\S]*<code>create_backorder<\/code>/);
 });
 
 test("triage reviews the patch before rerunning and archiving the result", async () => {
@@ -148,6 +149,7 @@ test("triage reviews the patch before rerunning and archiving the result", async
   assert.equal((screen().match(/<details class="case-choice-code-details">/g) ?? []).length, 3);
   assert.doesNotMatch(screen(), /handleToolCalls/);
   choose("use-stop-reason");
+  assert.match(screen(), /case-dialogue-line.*ravi-base\.png.*Ravi.*Rerun after the stop-reason patch/s);
   assert.match(screen(), /Rerun after the stop-reason patch[\s\S]*missing tool_result for u2[\s\S]*triage\.js · Tool handling after the first fix/);
   assert.match(screen(), /Turn 1 · One fetch request\nFetched  DEF-101[^\n]*\n\nTurn 2 · One fetch request\nFetched  DEF-104[^\n]*\n\nTurn 3 · Two severity update requests/);
   assert.match(screen(), /Match each result to its call with <code>tool_use_id<\/code>/);
@@ -159,16 +161,17 @@ test("triage reviews the patch before rerunning and archiving the result", async
   assert.doesNotMatch(screen(), /both saved as High|How the agentic loop works/);
   assert.equal(visit.archive.size, 0);
   choose("rerun-triage");
-  assert.match(screen(), /Both tickets were saved as High[\s\S]*Defect tracker · After the rerun[\s\S]*DEF-101  High[\s\S]*DEF-104  High[\s\S]*<h3>Debrief<\/h3>[\s\S]*<code>tool_use_id<\/code>[\s\S]*How the agentic loop works/);
+  assert.match(screen(), /Both tickets were saved as High[\s\S]*Defect tracker · After the rerun[\s\S]*DEF-101  High[\s\S]*DEF-104  High[\s\S]*<h3>Why it worked<\/h3>[\s\S]*<code>tool_use_id<\/code>[\s\S]*How the agentic loop works/);
   assert.doesNotMatch(screen(), /Application log · Successful rerun|Claude’s summary|Start with the user prompt|async function triage|Show full code/);
   assert.equal(visit.archive.size, 1);
   view.leave();
-  assert.match(screen(), /Defect tracker · After the rerun[\s\S]*<h3>Debrief<\/h3>[\s\S]*How the agentic loop works/);
+  assert.match(screen(), /Defect tracker · After the rerun[\s\S]*ravi-base\.png[\s\S]*regression[\s\S]*<h3>Why it worked<\/h3>[\s\S]*How the agentic loop works/);
 });
 
 test("a decision renders authored dialogue and excerpts alongside highlighted choice snippets", async () => {
   const raw = await json("../content/scenarios/incomplete-defect-triage.json");
   raw.id = "example-snippets";
+  raw.characterIds.push("elena");
   const step = raw.steps.find(step => step.id === "fix-stop");
   const choice = choices(step)[0];
   const previous = raw.steps[0];
@@ -250,7 +253,7 @@ test("an opened message stays inside its inbox until the learner begins investig
   assert.match(message, /<option value="3" selected>/);
   assert.match(message, /href="#challenges\?domain=3">[^<]*Back to Inbox/);
   assert.match(message, /<h2[^>]*>Works on my machine<\/h2>/);
-  for (const reference of ["cart-api", "total()", "tests/total.test.ts", "src/total.ts"]) {
+  for (const reference of ["cart-api", "tests/total.test.ts", "src/total.ts"]) {
     assert.ok(message.includes(`<code>${reference}</code>`), reference);
     assert.ok(inbox.includes(reference), reference);
     assert.ok(!inbox.includes(`<code>${reference}</code>`), reference);
@@ -316,21 +319,28 @@ test("the Harbor Mobile case replays the context repair before asking about rout
   assert.match(transcript, /Can you refund the \$43\.20 charge.*Can you remind me how much the charge was/s);
   choose("inspect-reset");
   const comparison = screen();
-  assert.match(comparison, /<h2[^>]*>Preserve case facts during compaction<\/h2>/);
+  assert.match(comparison, /<h2[^>]*>Keep exact facts after compaction<\/h2>/);
   assert.match(comparison, /class="case-note"[^>]*>.*Missing from Casey’s active context/s);
   for (const turn of [24, 25, 26]) {
     const line = transcript.match(new RegExp("\\[" + turn + "\\][^\\n]+"))[0];
     assert.ok(comparison.includes(line), line);
   }
   choose("case-facts");
-  assert.match(screen(), /Correct.*First request after compaction.*SYSTEM PROMPT.*&quot;amountCents&quot;: 4320.*SESSION HISTORY.*Run the context replay/s);
-  assert.doesNotMatch(screen(), /context replay passes|Current routing rules|Which rule should replace/);
+  const rebuiltPrompt = screen();
+  assert.match(rebuiltPrompt, /<h2[^>]*data-challenge-focus[^>]*>Helpbox now restores the refund details<\/h2>/);
+  assert.match(rebuiltPrompt, /The Helpbox team reruns Jamie’s chat.*First request after compaction.*SYSTEM PROMPT.*&quot;amountCents&quot;: 4320.*SESSION HISTORY.*Run the context replay/s);
+  assert.doesNotMatch(rebuiltPrompt, /case-report|Helpbox replay log|Current routing rules|Which rule should replace/);
   choose("run-context-replay");
-  assert.match(screen(), /context replay passes.*Thursday, March 14/s);
-  assert.doesNotMatch(screen(), /Which rule should replace/);
-  view.act("challenge-continue", "");
+  const replayResult = screen();
+  assert.match(replayResult, /<h2[^>]*data-challenge-focus[^>]*>Casey gives the original refund amount and promised date<\/h2>/);
+  assert.match(replayResult, /<details class="case-document" open><summary>Helpbox replay log · after compaction<\/summary><pre[^>]*>/);
+  assert.match(replayResult, /Loaded refund RF-731.*Jamie: When will I hear back.*Casey: Your \$43\.20 refund request is still under review\..*You’ll hear back by Thursday, March 14\./s);
+  assert.match(replayResult, /PASS  Refund amount: expected \$43\.20 · reply \$43\.20/);
+  assert.match(replayResult, /PASS  Update date: expected Thursday, March 14 · reply Thursday, March 14/);
+  assert.doesNotMatch(replayResult, /case-report|Which rule should replace/);
+  choose("continue-to-routing");
   const qa = screen();
-  assert.match(qa, /<h2[^>]*>Fix routing in Harbor Mobile Helpbox<\/h2>/);
+  assert.match(qa, /<h2[^>]*>Choose when to hand off or verify an account<\/h2>/);
   assert.doesNotMatch(qa, /Jamie/);
   assert.equal((qa.match(/Expected:/g) ?? []).length, 4);
   assert.equal((qa.match(/<strong>Actual:<\/strong>/g) ?? []).length, 4);
@@ -339,7 +349,7 @@ test("the Harbor Mobile case replays the context repair before asking about rout
   assert.match(screen(), /Correct.*<summary>routing\.md · revised instructions<\/summary>.*# Harbor Mobile Helpbox routing.*## Transfer immediately.*Run the routing replay/s);
   assert.doesNotMatch(screen(), /All four routing checks pass/);
   choose("run-replay");
-  assert.match(screen(), /Challenge resolved.*All four routing checks pass/s);
+  assert.match(screen(), /Challenge Resolved.*All four routing checks pass/s);
   assert.equal(visit.archive.size, 1);
 });
 
@@ -392,7 +402,8 @@ test("Elena’s CI review connects command and schema decisions to an archived i
   visit.selectFields(["line", "severity", "message"]);
   view.act("challenge-retry", "");
   visit.selectFields(["file", "line"]);
-  assert.match(screen(), /data-kind="correct"[^>]*><h2>Correct<\/h2>/);
+  assert.match(screen(), /Challenge Resolved.*Evidence.*Why it worked.*Review your choices.*References/s);
+  assert.doesNotMatch(screen(), /data-kind="correct"/);
   assert.match(screen(), /Files changed/);
   assert.match(screen(), /hljs-keyword">return<\/span> subtotalCents &gt; <span class="hljs-number">5000/);
   assert.match(screen(), /hljs-attr">&quot;structured_output&quot;/);
@@ -416,15 +427,16 @@ test("opening, solving and replaying a message preserve its read and archived pr
   open();
   view.act("challenge-begin", "");
   view.act("challenge-finish-inspection", "");
-  assert.doesNotMatch(open(), /Where should the team maintain/);
+  assert.match(open(), /Share the test convention/);
+  assert.doesNotMatch(open(), /data-kind="hint"/);
   view.act("challenge-continue", "");
   view.act("challenge-choice", "personal-copy");
-  assert.doesNotMatch(open(), /Which location will/);
+  assert.doesNotMatch(open(), /data-kind="hint"/);
   view.act("challenge-hint", "");
-  assert.match(open(), /Which location will/);
+  assert.match(open(), /data-kind="hint"[\s\S]*Compare the paths/);
   view.act("challenge-retry", "");
   view.act("challenge-choice", "project-instructions");
-  assert.match(open(), /Copying Mara’s instructions helped Leo/);
+  assert.match(open(), /A user-level file follows one developer across projects/);
   view.leave();
   assert.doesNotMatch(view.render(), /Works on my machine/);
   assert.match(view.render("archive"), /Works on my machine/);
@@ -432,7 +444,7 @@ test("opening, solving and replaying a message preserve its read and archived pr
   view.act("challenge-replay", scenario.id);
   assert.match(open(), /Begin investigation/);
   view.leave();
-  assert.match(open(), /Copying Mara’s instructions helped Leo/);
+  assert.match(open(), /A user-level file follows one developer across projects/);
 });
 
 test("challenges advance through their existing actions without step browsing", () => {
@@ -454,7 +466,31 @@ test("challenges advance through their existing actions without step browsing", 
   check(/Try again/);
   view.act("challenge-retry", "");
   view.act("challenge-choice", "project-instructions");
-  check(/Challenge resolved/);
+  check(/Challenge Resolved/);
   view.leave();
   check(/Replay challenge/);
+});
+
+test("a requested hint stays with the decision evidence on retry and clears on a new attempt", async () => {
+  const triage = compileScenes(await json("../content/scenarios/incomplete-defect-triage.json"));
+  const view = createChallengeView({ ...catalog, scenarios: [triage] }, new ChallengeVisit());
+  const screen = () => view.render(triage.id);
+  screen();
+  view.act("challenge-begin", "");
+  view.act("challenge-choice", "run-original");
+  if (screen().includes('data-action="challenge-continue"')) view.act("challenge-continue", "");
+  view.act("challenge-choice", "inspect-early-exit");
+  if (screen().includes('data-action="challenge-continue"')) view.act("challenge-continue", "");
+  const active = screen();
+  assert.match(active, /case-decision-evidence/);
+  assert.doesNotMatch(active, /data-kind="hint"/);
+  view.act("challenge-choice", "raise-cap");
+  view.act("challenge-hint", "");
+  assert.match(screen(), /data-kind="hint"/);
+  view.act("challenge-retry", "");
+  assert.match(screen(), /case-decision-evidence[\s\S]*data-kind="hint"[\s\S]*value="raise-cap"/);
+  view.act("challenge-choice", "use-stop-reason");
+  assert.doesNotMatch(screen(), /data-kind="hint"/);
+  view.leave();
+  assert.doesNotMatch(screen(), /data-kind="hint"/);
 });

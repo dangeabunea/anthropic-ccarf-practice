@@ -11,7 +11,8 @@
   "senderId": "mara",
   "characterIds": [
     "mara",
-    "leo"
+    "leo",
+    "ravi"
   ],
   "minutes": 5,
   "start": "incident",
@@ -23,7 +24,7 @@
       "sections": [
         {
           "type": "heading",
-          "text": "What did the assistant check?"
+          "text": "Inspect the stock incident"
         },
         {
           "type": "support-ticket",
@@ -37,7 +38,11 @@
             "activity": [
               {
                 "author": "Leo",
-                "text": "I checked 264 buyer questions and 36 staff questions. The assistant chose the wrong inventory tool for 93 of 300 (31%).\n\n`check_stock` counts units on shelves, including reserved units. `check_availability_for_country` checks how many units a customer can buy for their destination and estimates delivery. `create_backorder` places a backorder when the customer wants to wait."
+                "text": "I traced the buyer’s answer to `check_stock`. `check_stock` counts units on shelves, including reserved units. `check_availability_for_country` checks how many units a customer can buy for their destination and estimates delivery. `create_backorder` places a backorder when the customer wants to wait."
+              },
+              {
+                "author": "Ravi",
+                "text": "I tested 264 buyer questions and 36 staff questions. The assistant picked the wrong tool for 93 of 300 (31%). I’ll rerun the same set after each change so we can compare results."
               }
             ]
           }
@@ -47,7 +52,7 @@
           "options": [
             {
               "id": "inspect",
-              "label": "Explore the code of the Claude inventory tools",
+              "label": "Compare tool descriptions",
               "next": "repair-tools"
             }
           ]
@@ -58,8 +63,12 @@
       "id": "repair-tools",
       "type": "decision",
       "entryFeedback": "authored",
-      "hint": "Read just the two description strings. Which one tells Claude whether reserved units count?",
+      "hint": "In Inventory tool registrations, what does each description say about reserved units?",
       "sections": [
+        {
+          "type": "heading",
+          "text": "Compare the inventory tools"
+        },
         {
           "type": "text",
           "text": "The warehouse team built one lookup for restocking. The checkout team built the other to answer purchase questions. Compare each team’s intent with the description registered for Claude."
@@ -69,13 +78,13 @@
           "excerpt": {
             "label": "Inventory tool registrations · tools.ts",
             "intro": "Claude receives each tool’s name, description and input schema. The comments below are notes for the engineer reading tools.ts.",
-            "format": "javascript",
+            "format": "code",
             "text": "// Warehouse staff need a shelf count, including reserved units.\ntool(\n  \"check_stock\",                   // name\n  \"Checks stock for a product.\",   // description\n  { sku: z.string() },\n  handleStock\n);\n\n// Buyers need the quantity they can order and a delivery estimate.\n// Only warehouses serving their destination count. Deduct reservations and holds.\ntool(\n  \"check_availability_for_country\",                   // name\n  \"Checks availability of a product.\",    // description\n  { sku: z.string(), country: z.string() },\n  handleAvailability\n);"
           }
         },
         {
           "type": "question",
-          "text": "Which change would you test first?"
+          "text": "Which change would help Claude choose the right lookup for an unfamiliar question?"
         },
         {
           "type": "choices",
@@ -116,7 +125,7 @@
       "sections": [
         {
           "type": "heading",
-          "text": "Correct. The descriptions now tell Claude when to use each tool."
+          "text": "Review the revised tool descriptions"
         },
         {
           "type": "text",
@@ -126,7 +135,7 @@
           "type": "excerpt",
           "excerpt": {
             "label": "Accepted change · tools.ts",
-            "format": "javascript",
+            "format": "code",
             "fileId": "inventory-registrations"
           }
         },
@@ -146,17 +155,21 @@
       "id": "repair-prompt",
       "type": "decision",
       "entryFeedback": "authored",
-      "hint": "Read the Berlin question as a buyer. Then read the launch rule it triggers. Would the same lookup answer a staff request for a shelf count?",
+      "hint": "In the current agent prompt, which phrase directs the Berlin buyer and a staff shelf-count request to the same lookup?",
       "sections": [
         {
+          "type": "heading",
+          "text": "Investigate the remaining misroutes"
+        },
+        {
           "type": "text",
-          "text": "QA tested the revised descriptions on the same 300 questions. Wrong calls dropped from 93 (31%) to 30 (10%). All 30 misses were purchase questions. The 36 staff questions still need the physical count."
+          "text": "Ravi tested the revised descriptions on the same 300 questions. Wrong calls dropped from 93 (31%) to 30 (10%). All 30 misses were purchase questions. The 36 staff questions still need the physical count."
         },
         {
           "type": "excerpt",
           "excerpt": {
             "label": "Tool registrations tested by QA",
-            "format": "javascript",
+            "format": "code",
             "fileId": "inventory-registrations",
             "collapsible": true
           }
@@ -165,8 +178,8 @@
           "type": "dialogue",
           "lines": [
             {
-              "characterId": "leo",
-              "text": "I traced all 30 wrong calls to `check_stock`. Twenty-two buyers asked things like “Is the X-200 in stock?” The other eight mentioned a warehouse, like “Any left in the Berlin warehouse for me?” Can you check the agent prompt and see what’s steering those questions to the shelf-count tool?"
+              "characterId": "ravi",
+              "text": "Here’s the interesting bit. All 30 misses went to `check_stock`. Twenty-two buyers asked things like “Is the X-200 in stock?” The other eight mentioned a warehouse, like “Any left in the Berlin warehouse for me?” Can you check the agent prompt and see what’s steering those questions to the shelf-count tool?"
             }
           ]
         },
@@ -179,7 +192,7 @@
         },
         {
           "type": "question",
-          "text": "Which change would fix these purchase questions and preserve staff lookups?"
+          "text": "Which change fixes the purchase questions that mention stock or a warehouse and still gives staff a physical count?"
         },
         {
           "type": "choices",
@@ -188,7 +201,7 @@
               "id": "intent",
               "label": "Replace the vague routing rules with explicit instructions for purchase questions and physical counts.",
               "correct": true,
-              "consequence": "Leo reruns all 300 questions with the purchase and physical-count rules in place.",
+              "consequence": "Ravi reruns all 300 questions. The buyer now gets the sellable quantity and staff still get a shelf count. Wrong inventory calls drop to 3 of 300.",
               "next": "resolved"
             },
             {
@@ -203,7 +216,7 @@
               "id": "more-examples",
               "label": "Add eight more examples and keep the launch rules.",
               "correct": false,
-              "consequence": "Leo measures 5% wrong with more examples. A buyer who names a new warehouse still triggers the instruction to use the warehouse tool.",
+              "consequence": "Ravi reruns the suite with more examples. The assistant still picks the wrong tool 5% of the time. A buyer who names a new warehouse still triggers the instruction to use the warehouse tool.",
               "mistakeDebrief": "Examples reduced errors while leaving the conflicting instruction in place.",
               "retry": "repair-prompt"
             }
@@ -221,22 +234,46 @@
         {
           "type": "excerpt",
           "excerpt": {
-            "label": "Replacement system prompt",
-            "format": "prose",
-            "text": "When someone asks what they can buy or when it can ship, use `check_availability_for_country`, even if they say “stock” or name a warehouse.\nWhen staff need a physical count for warehouse operations, use `check_stock`.\nOffer `create_backorder` only when `check_availability_for_country` returns zero sellable units."
+            "label": "Ravi’s evaluation · wrong inventory calls",
+            "text": "Original tools and prompt          93 / 300 (31%)\nRevised tool descriptions          30 / 300 (10%)\nIntent-based prompt                 3 / 300 (1%)\n\nMara reports that the “in stock but unavailable” complaints stopped."
           }
         },
         {
           "type": "excerpt",
           "excerpt": {
-            "label": "Leo’s evaluation · wrong inventory calls",
-            "text": "Original tools and prompt          93 / 300 (31%)\nRevised tool descriptions          30 / 300 (10%)\nIntent-based prompt                 3 / 300 (1%)\n\nMara reports that the “in stock but unavailable” complaints stopped."
+            "label": "Replacement system prompt",
+            "format": "prose",
+            "collapsible": true,
+            "text": "When someone asks what they can buy or when it can ship, use `check_availability_for_country`, even if they say “stock” or name a warehouse.\nWhen staff need a physical count for warehouse operations, use `check_stock`.\nIf `check_availability_for_country` returns zero sellable units, offer a backorder. Use `create_backorder` only after the buyer agrees."
           }
+        },
+        {
+          "type": "qa-case",
+          "heading": "Replay the buyer’s original question",
+          "when": "A customer ordering from Germany asks, “Is the X-200 in stock?” The units on the shelves are already reserved.",
+          "expected": "Check sellable stock for Germany and offer a backorder if the buyer can’t order any units.",
+          "actual": "The assistant calls `check_availability_for_country` with `country: \"DE\"`. It finds zero sellable units and offers a backorder."
+        },
+        {
+          "type": "qa-case",
+          "heading": "Replay a warehouse staff question",
+          "when": "A warehouse staff member asks, “How many X-200 units are physically on our shelves?”",
+          "expected": "Count physical units, including reservations.",
+          "actual": "The assistant calls `check_stock` and returns a shelf count that includes reserved units."
+        },
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "characterId": "ravi",
+              "text": "I replayed the original buyer’s question and the warehouse shelf count. Both passed. I’ve got three misses left to investigate."
+            }
+          ]
         },
         {
           "type": "text",
           "heading": "Debrief",
-          "text": "Tool descriptions are Claude’s main cue for choosing between similar tools. Both original descriptions fit “Is it in stock?” The revised descriptions spell out what each lookup returns, whether reserved units count, and when Claude should call or avoid it. The remaining errors clustered around “stock” and warehouse names. That pattern led Leo to a second problem in the launch prompt, which routed by keywords. He rewrote the rule around what the caller wanted to know."
+          "text": "Tool descriptions are Claude’s main cue for choosing between similar tools. Both original descriptions fit “Is it in stock?” The revised descriptions spell out what each lookup returns, whether reserved units count, and when Claude should call or avoid it. The remaining errors clustered around “stock” and warehouse names. That pattern led Leo to a second problem in the launch prompt, which routed by keywords. He rewrote the rule around what the caller wanted to know. Ravi replayed the same questions to check the change."
         },
         {
           "type": "excerpt",
@@ -255,6 +292,10 @@
             {
               "label": "Claude Platform Docs · Define tools",
               "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+            },
+            {
+              "label": "Claude Agent SDK · Custom tools",
+              "url": "https://code.claude.com/docs/en/agent-sdk/custom-tools#create-a-custom-tool"
             }
           ]
         }

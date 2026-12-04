@@ -70,9 +70,11 @@ function teamInvitation({ scenarios, characters }: Pick<Catalog, "scenarios" | "
 }
 
 export function homePage({ scenarios, characters, practiceBanks }: Pick<Catalog, "scenarios" | "characters" | "practiceBanks">) {
-  const challengeDomains = [...new Set(scenarios.map(scenario => scenario.domainId))].sort();
-  const coverage = challengeDomains.map(id => `Domain ${id}`).join(", ");
   const questionCount = Object.values(practiceBanks).reduce((total, bank) => total + bank.questions.length, 0);
+  const challengeCount = scenarios.length;
+  const challengeNote = challengeCount
+    ? ` · ${challengeCount} hands-on challenge${challengeCount === 1 ? "" : "s"} to test your judgment and spot gaps in your exam prep`
+    : "";
   return `<section class="home-hero">
     <header><p class="eyebrow">Unofficial CCAR-F practice · Not affiliated with Anthropic</p>
       <h1>Practice the decisions the CCAR-F exam actually tests<span>.</span></h1>
@@ -81,7 +83,7 @@ export function homePage({ scenarios, characters, practiceBanks }: Pick<Catalog,
       <p class="terms">Free · No account · Runs in your browser · Reasoning after every answer</p>
     </header>
     <aside class="exam-map"><h2>Choose a domain to practice</h2>
-      <p class="terms">${questionCount} free practice questions${coverage ? ` · Challenges in ${coverage}` : ""}</p><ol>
+      <p class="terms">${questionCount} free practice questions${challengeNote}</p><ol>
       ${domains.map(({ name, icon }, index) => `<li><a href="#domain/${index + 1}">${retroIcon(icon)}<span><small class="badge badge-secondary">Domain ${index + 1}</small>${name}</span><span aria-hidden="true">→</span></a></li>`).join("")}
     </ol><div class="map-links"><a href="#challenges">Explore challenges →</a><a href="#exam">Exam overview</a></div></aside></section>
     <section class="why-practice" aria-labelledby="why-practice"><h2 id="why-practice">Why practice here</h2>
@@ -114,7 +116,9 @@ export function homePage({ scenarios, characters, practiceBanks }: Pick<Catalog,
 }
 
 export function examPage() {
-  return `<header class="screen-header"><p class="eyebrow">Claude Certified Architect – Foundations</p><h1>CCAR-F overview</h1></header>
+  const { examGuide } = site;
+  return `<header class="screen-header"><p class="eyebrow">${escapeHtml(site.exam)}</p><h1>CCAR-F overview</h1>
+    <p>Aligned with the ${escapeHtml(examGuide.effective)} edition. <a href="${escapeHtml(examGuide.url)}">Official exam guide v${escapeHtml(examGuide.version)} (PDF)</a></p></header>
     <p>${freeCoverage}</p><ul class="islands">${domains.map(({ name, icon }, index) => {
       return `<li><a class="island" href="#domain/${index + 1}">${retroIcon(icon)}<small>Domain ${index + 1}</small><strong>${name}</strong><span>Open domain →</span></a></li>`;
     }).join("")}</ul>`;

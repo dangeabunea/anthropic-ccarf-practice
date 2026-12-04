@@ -39,6 +39,15 @@ test("v3 locates invalid QA and controls by scenario, step, and section", () => 
   raw.steps[0].sections.reverse();
   assert.throws(() => compileScenes(raw), /qa-fixture\/inspect\/sections\/0/);
 });
+
+test("v3 allows disabling entry feedback on evidence but rejects it on resolutions", () => {
+  const raw = scenario();
+  raw.steps[0].entryFeedback = "none";
+  assert.equal(compileScenes(raw).steps[0].entryFeedback, "none");
+  raw.steps[1].entryFeedback = "none";
+  assert.throws(() => compileScenes(raw), /Invalid challenge qa-fixture.*\/steps\/1/);
+});
+
 test("v2 scenarios still compile for the shared player", () => {
   const raw = scenario();
   raw.schemaVersion = 2;

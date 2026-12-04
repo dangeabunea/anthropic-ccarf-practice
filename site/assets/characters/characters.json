@@ -1,5 +1,5 @@
 {
-  "status": "Base portraits approved by the user on 2026-11-24. Expression variants are recommendations only and have not been generated. Assets are saved for future integration; current gameplay does not reference them.",
+  "status": "Approved base portraits for the published cast. Expression variants are proposals.",
   "generationMode": "Built-in image_gen",
   "visualDirection": "Fine pixel art with a retro/modern game feel, confirmed by the user on 2026-11-24. Use approved portraits as character identity references and the Rose Studio guide for the surrounding interface.",
   "sharedPrompt": "Individual head-and-shoulders dialogue portrait for a retro engineering exam-preparation game. Polished 1990s point-and-click adventure pixel art, crisp visible pixels, restrained shading, warm directional light, realistic adult proportions, three-quarter view toward viewer. Transparent background. No text, logos, borders, scenery or additional characters. Match the approved base portrait; use it as the identity reference for future expression edits.",
@@ -60,6 +60,20 @@
       ],
       "appearancePrompt": "Black man in his mid-forties, deep brown skin, broad approachable face, short neatly groomed tightly curled black hair with gray at the temples, clean-shaven. Plain white open-collar button-down shirt, alert warm eyes, encouraging eager smile.",
       "sourceGeneration": "exec-8844e492-ccfb-448d-bffb-888d2dc0b040.png"
+    },
+    {
+      "id": "ravi",
+      "name": "Ravi",
+      "intro": "Ravi has a knack for making strange bugs happen twice. He loves testing AI workflows and can spend an entire afternoon chasing an edge case nobody else thought of.",
+      "role": "QA tester",
+      "portrait": "ravi-base.png",
+      "traits": [
+        "Patient, playful and delighted when a puzzling failure becomes repeatable",
+        "Changes one thing at a time and keeps useful examples for regression tests",
+        "Can spend too long chasing obscure edge cases"
+      ],
+      "appearancePrompt": "South Asian man in his late thirties, medium brown skin, shaved head, expressive dark eyebrows, warm brown eyes and laugh lines. Short full black beard with silver flecks at the chin. Slight head tilt and a mischievous smile. Mustard zip hoodie over a petrol teal T-shirt.",
+      "sourceGeneration": "exec-acf40b1e-7604-4434-be17-d1748998e722.png"
     }
   ],
   "authoringGuidance": [

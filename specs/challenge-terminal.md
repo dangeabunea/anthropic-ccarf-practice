@@ -1,6 +1,6 @@
 # Investigating instruction scope in the terminal
 
-**Works on my machine** covers objective 3.1. Leo and Mara work on separate branches of the same module. A reviewer asks Leo to move his new unit test beside its module. The learner investigates why two Claude Code sessions received different guidance and chooses how to share the team convention.
+**Works on my machine** covers [objective 3.1](../v1.1-nov2026/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf#page=12). Leo and Mara work on separate branches of the same module. A reviewer asks Leo to move his new unit test beside its module. The learner investigates why two Claude Code sessions received different guidance and chooses how to share the team convention.
 
 ## Published experience
 

@@ -54,7 +54,7 @@ export type Step = (
   | TerminalStep
   | { id: string; type: "decision"; title?: string; context?: string; fields?: string[]; requiredFields?: string[]; prompt: string; excerpts?: Excerpt[]; sections?: DecisionSection[]; hint: string; options: Fix[] }
   | { id: string; type: "resolution"; resources?: { commit: CommitResource }; review?: ReviewThread; excerpts?: Excerpt[]; debrief: string; references: { label: string; url: string }[] }
-) & { scene?: Section[]; entryFeedback?: "authored" | "inline" | "continue" };
+) & { scene?: Section[]; entryFeedback?: "authored" | "inline" | "continue" | "none" };
 export type Scenario = {
   id: string;
   domainId: number;
@@ -71,7 +71,13 @@ export type Scenario = {
   steps: Step[];
 };
 export type Campaign = { id: string; title: string; intro: string; scenarioIds: string[] };
-export type Catalog = { bank: Bank; practiceBanks: Partial<Record<number, Bank>>; scenarios: Scenario[]; campaigns: Campaign[]; characters: { id: string; name: string; portrait: string; role?: string; intro?: string }[] };
+export type EndingArtwork = {
+  file: string;
+  width: number;
+  height: number;
+  panels: Record<string, [x: number, y: number, width: number, height: number]>;
+};
+export type Catalog = { bank: Bank; practiceBanks: Partial<Record<number, Bank>>; scenarios: Scenario[]; campaigns: Campaign[]; characters: { id: string; name: string; portrait: string; role?: string; intro?: string }[]; endingArtwork?: EndingArtwork };
 
 export function correctOptions(question: Question): string[] {
   return Array.isArray(question.correct) ? question.correct : [question.correct];

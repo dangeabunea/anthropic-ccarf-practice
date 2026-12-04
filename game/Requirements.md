@@ -3,7 +3,7 @@
 This overview summarizes the agreed direction. The [requirements interview](requirements-interview.md) records dated decisions and open questions. Research recommendations and authoring examples are proposals unless explicitly agreed.
 
 - Test student knowledge and help them prepare for Anthropic CCAR-F exam in a gamified, fun way
-- Target exam version 1.0, using the bundled guide, and keep content adaptable to future exam versions.
+- Target CCAR-F v1.1, effective November 2026, using the [bundled guide](../v1.1-nov2026/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf). Keep content adaptable to future editions.
 - Launch with exam-style Practice Questions as the primary assessment and realistic Challenges for applied learning. Memory cards remain an unapproved idea; separate concept exercises such as yes/no and matching are deferred.
 - Should be able to explain students why an answer is right or wrong and point to correct official documentation
 - Questions, answers, and learning material are external JSON files, separate from game code.

@@ -23,7 +23,11 @@
       "sections": [
         {
           "type": "heading",
-          "text": "PR #218 lowers the free-shipping cutoff from $75 to $50. What happens to a cart worth exactly $50?"
+          "text": "Inspect the shipping diff"
+        },
+        {
+          "type": "text",
+          "text": "PR #218 lowers the free-shipping cutoff from $75 to $50. As you read the diff, check what the comparison does for a cart worth exactly $50."
         },
         {
           "type": "excerpt",
@@ -52,7 +56,7 @@
       "sections": [
         {
           "type": "heading",
-          "text": "Which step number reported the bug for a $50 cart?"
+          "text": "Find the warning in the build log"
         },
         {
           "type": "excerpt",
@@ -60,6 +64,10 @@
             "label": "Build #802 · PR #218 · Job output",
             "text": "00:00  Step 1/4 Check out pull request\n       Checked out 7ad921e.\n00:02  Step 2/4 Install dependencies\n       $ npm ci\n       Dependencies installed.\n00:08  Step 3/4 Run checkout tests\n       PASS  $49 cart pays shipping\n       PASS  $51 cart ships free\n00:10  Step 4/4 Claude PR Code Review\n       Reviewing src/shipping.ts against the PR description.\n       src/shipping.ts:42 — A $50 cart still pays for shipping.\n       Use >= to include the advertised cutoff.\n00:14  Job completed successfully."
           }
+        },
+        {
+          "type": "text",
+          "text": "Which step reported the bug for a $50 cart?"
         },
         {
           "type": "choices",
@@ -98,7 +106,7 @@
       "sections": [
         {
           "type": "heading",
-          "text": "How does the review step deliver its finding?"
+          "text": "Trace the review output"
         },
         {
           "type": "excerpt",
@@ -107,6 +115,10 @@
             "format": "code",
             "text": "- name: Claude PR Code Review\n  run: |\n    git diff origin/main...HEAD > pr.diff\n    claude -p \"Review this diff for correctness.\" < pr.diff"
           }
+        },
+        {
+          "type": "text",
+          "text": "The command reads the pull request diff and prints the review to the build log. This step ends after printing the review."
         },
         {
           "type": "choices",
@@ -127,7 +139,7 @@
       "sections": [
         {
           "type": "heading",
-          "text": "Back at the pull request"
+          "text": "Discuss the missing comment"
         },
         {
           "type": "dialogue",
@@ -138,7 +150,7 @@
             },
             {
               "characterId": "elena",
-              "text": "What information should Claude return with each finding so we can show it right beside the affected code on the PR review page?"
+              "text": "We already have a script that posts comments to the PR. First, let’s save a response the script can read. Then we’ll give it the location of each finding."
             }
           ]
         },
@@ -158,11 +170,19 @@
       "id": "choose-format",
       "type": "decision",
       "entryFeedback": "continue",
-      "hint": "The posting script reads JSON.",
+      "hint": "The review command in `pr-review.yaml` prints plain text. Which option changes the format the command emits?",
       "sections": [
         {
+          "type": "heading",
+          "text": "Capture the CI response"
+        },
+        {
+          "type": "text",
+          "text": "The command in `pr-review.yaml` printed the warning in the build log. The posting script needs a saved response it can read as JSON."
+        },
+        {
           "type": "question",
-          "text": "Claude wrote the finding in free text. How should CI capture the response so the posting script can parse it reliably?"
+          "text": "What should CI change to save a JSON response around the existing review text?"
         },
         {
           "type": "choices",
@@ -171,9 +191,9 @@
               "id": "shorter",
               "label": "Ask Claude for a one-sentence summary.",
               "correct": false,
-              "consequence": "A shorter sentence still leaves the posting script to extract a location from prose.",
+              "consequence": "The review is shorter, and the command still prints plain text. The job still has no JSON response for the script to read.",
               "retry": "choose-format",
-              "mistakeDebrief": "The posting script needs each finding in a predictable format."
+              "mistakeDebrief": "Prompting for a shorter review changes the wording. The CLI output format determines how CI receives the response."
             },
             {
               "id": "try-json",
@@ -186,9 +206,9 @@
               "id": "highlight",
               "label": "Highlight warnings in the build log.",
               "correct": false,
-              "consequence": "Color makes the warning easier to scan inside CI. The PR commenter still needs data it can read.",
+              "consequence": "Color makes the warning easier to scan inside CI. The saved response still contains plain text.",
               "retry": "choose-format",
-              "mistakeDebrief": "An inline comment needs a location in the pull request."
+              "mistakeDebrief": "Build-log presentation and the format consumed by the posting script are separate concerns."
             }
           ]
         }
@@ -198,11 +218,15 @@
       "id": "choose-command",
       "type": "decision",
       "entryFeedback": "authored",
-      "hint": "The result is already valid JSON. What tells the CLI which fields each finding needs?",
+      "hint": "Look inside `result` in `review.json`. What would give the script named fields for each finding?",
       "sections": [
         {
+          "type": "heading",
+          "text": "Require structured findings"
+        },
+        {
           "type": "text",
-          "text": "Run 803 saved a valid JSON response. Its result field still holds a sentence. The PR script needs named fields it can read for each finding."
+          "text": "Run 803 saved a valid JSON response. The whole response is now machine-readable, and its `result` field still holds a sentence. The posting script needs each finding as data with named fields."
         },
         {
           "type": "excerpt",
@@ -222,7 +246,7 @@
         },
         {
           "type": "question",
-          "text": "How can CI require the same fields for every finding?"
+          "text": "How can CI require a defined set of fields for each finding?"
         },
         {
           "type": "choices",
@@ -261,8 +285,12 @@
       "hint": "Two files can both have a line 42. What would locate the comment unambiguously in this diff?",
       "sections": [
         {
+          "type": "heading",
+          "text": "Locate the comment in the diff"
+        },
+        {
           "type": "text",
-          "text": "The review job now loads review.schema.json. Each finding already has a severity and a message. The script still needs a location on the diff."
+          "text": "The posting script knows the pull request, commit, and diff. `review.schema.json` already requires a severity and a message. Use the build log’s `src/shipping.ts:42` warning to work out what location information each finding needs."
         },
         {
           "type": "excerpt",
@@ -295,7 +323,7 @@
               "id": "incomplete",
               "label": "Revise the finding fields",
               "correct": false,
-              "consequence": "The draft already supplies the comment and its severity. Choose the two fields that locate the code within this PR.",
+              "consequence": "The script still can’t use this schema to locate the affected code. The draft already supplies the message and severity.",
               "retry": "complete-schema",
               "mistakeDebrief": "File and line anchor the comment. Severity and message tell Leo how to prioritize and fix it."
             },
@@ -336,7 +364,7 @@
         {
           "type": "text",
           "heading": "Debrief",
-          "text": "Claude spotted the $50 boundary case in the build log. JSON output let CI read the response envelope. The schema gave the commenter a file, line, severity and message in structured_output.findings. CI checked the location against the diff before posting."
+          "text": "Claude found the $50 boundary bug in the build log. `--output-format json` wrapped the response in JSON and left the review as prose in `result`. Adding `--json-schema` gave the script a file, line, severity and message for each finding in `structured_output.findings`. Select “Inspect CI response” to see those fields. The script checked the file and line against the diff before posting. If `structured_output` is missing, the script can report that no usable review came back."
         },
         {
           "type": "mistake-review"
@@ -357,7 +385,7 @@
     "sections": [
       {
         "type": "text",
-        "text": "Claude flagged a checkout bug in PR #218. The check finished, but its finding never appeared on the pull request. Can you trace where the review went?"
+        "text": "Claude flagged a checkout bug in PR #218. The CI check finished, but its warning never appeared on the pull request. Trace where the warning went and get it posted beside the affected line."
       },
       {
         "type": "dialogue",

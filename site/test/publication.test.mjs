@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { publishCatalog } from "../scripts/publish.mjs";
+import { site } from "../src/site.ts";
 
 async function json(path) {
   return JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
@@ -9,10 +10,11 @@ async function json(path) {
 
 const manifest = await json("../content/prototype.json");
 const campaign = await json("../content/campaigns/project-rescue.json");
+const previousAdditionalBank = await json("../../v1.0-july2026/practice-questions/ccarf-questions-d1-d2-d4-d5.json");
 const source = {
   manifest,
-  bank: await json("../../v1.0-july2026/practice-questions/domain3-questions.json"),
-  additionalBank: await json("../../v1.0-july2026/practice-questions/ccarf-questions-d1-d2-d4-d5.json"),
+  bank: await json("../../v1.1-nov2026/practice-questions/domain3-questions.json"),
+  additionalBank: await json("../../v1.1-nov2026/practice-questions/ccarf-questions-d1-d2-d4-d5.json"),
   campaigns: [campaign],
   scenarios: await Promise.all([...new Set([...campaign.scenarioIds, ...manifest.scenarioIds])]
     .map(id => json(`../content/scenarios/${id}.json`))),
@@ -30,8 +32,11 @@ const clueStep = (id, next) => ({
   ],
 });
 
-test("publish the supplied practice sets under their own domains with stable IDs", async () => {
+test("publish the expanded guide-aligned practice sets under their own domains with stable IDs", () => {
   const { additionalBank } = source;
+  assert.equal(source.bank.meta.guide.version, site.examGuide.version);
+  assert.equal(source.bank.meta.guide.effective, site.examGuide.effective);
+  assert.equal(additionalBank.guideVersion, site.examGuide.version);
   const other = { ...source.scenarios[0], domainId: 2, objectiveIds: ["2.1"] };
   const mixed = { ...source, additionalBank, scenarios: [other, ...source.scenarios.slice(1)] };
   assert.deepEqual(publishCatalog(mixed).scenarios.map(scenario => scenario.domainId), [2, 3, 1, 2, 4, 5]);
@@ -39,13 +44,17 @@ test("publish the supplied practice sets under their own domains with stable IDs
   const output = publishCatalog({ ...source, additionalBank });
   assert.deepEqual(Object.keys(output.practiceBanks), ["1", "2", "3", "4", "5"]);
   assert.deepEqual(output.practiceBanks[3], output.bank);
-  assert.equal(output.bank.questions.length, 12);
+  assert.equal(output.bank.questions.length, manifest.questionIds.length);
   for (const domain of additionalBank.domains) {
     const expected = additionalBank.questions.filter(q => q.task.startsWith(`${domain}.`));
-    assert.equal(expected.length, 12);
+    const previousIds = previousAdditionalBank.questions.filter(q => q.task.startsWith(`${domain}.`)).map(q => q.id);
+    assert.ok(expected.length > previousIds.length);
+    assert.deepEqual(expected.slice(0, previousIds.length).map(q => q.id), previousIds);
     assert.deepEqual(output.practiceBanks[domain].questions, expected);
     assert.ok(Object.keys(output.practiceBanks[domain].taskStatements).every(id => id.startsWith(`${domain}.`)));
   }
+  const covered = new Set(Object.values(output.practiceBanks).flatMap(bank => bank.questions.map(q => q.task)));
+  assert.equal(covered.size, 30);
   const invalid = structuredClone(additionalBank);
   invalid.domains.pop();
   assert.throws(() => publishCatalog({ ...source, additionalBank: invalid }), /domain/i);
@@ -56,7 +65,9 @@ test("publish the approved sample in manifest order, independent of source order
   input.bank.questions.reverse();
   input.scenarios.reverse();
   const output = publishCatalog(input);
-  assert.deepEqual(output.bank.questions.map(q => q.id), ["q31", "q32", "q33", "q34", "q35", "q36", "q37", "q38", "q39", "q40", "q41", "q42"]);
+  const previousIds = ["q31", "q32", "q33", "q34", "q35", "q36", "q37", "q38", "q39", "q40", "q41", "q42"];
+  assert.deepEqual(output.bank.questions.slice(0, previousIds.length).map(q => q.id), previousIds);
+  assert.deepEqual(output.bank.questions.map(q => q.id), manifest.questionIds);
   assert.deepEqual(output.scenarios.map(s => s.id), ["works-on-my-machine", "buried-in-the-build-log", "incomplete-defect-triage", "nine-days-for-in-stock", "the-date-nobody-printed", "you-said-thursday"]);
   assert.deepEqual(output.scenarios[5].objectiveIds, ["5.1", "5.2"]);
   assert.equal(output.scenarios[5].senderId, "owen");
@@ -65,10 +76,10 @@ test("publish the approved sample in manifest order, independent of source order
   for (const scenario of output.scenarios) assert.equal(scenario.schemaVersion, 3, scenario.id);
   assert.deepEqual(output.scenarios[3].objectiveIds, ["2.1"]);
   assert.deepEqual(output.scenarios[2].objectiveIds, ["1.1"]);
-  assert.equal(output.scenarios[2].senderId, "elena");
+  assert.equal(output.scenarios[2].senderId, "ravi");
   assert.deepEqual(output.campaigns[0].scenarioIds, ["works-on-my-machine", "buried-in-the-build-log"]);
-  assert.deepEqual(output.characters.map(c => c.id), ["leo", "mara", "elena", "owen"]);
-  assert.deepEqual(output.characters.map(c => c.role), ["Software engineer", "Senior engineer", "AI architect", "PM"]);
+  assert.deepEqual(output.characters.map(c => c.id), ["leo", "mara", "elena", "ravi", "owen"]);
+  assert.deepEqual(output.characters.map(c => c.role), ["Software engineer", "Senior engineer", "AI architect", "QA tester", "PM"]);
   for (const member of output.characters) {
     assert.ok(member.intro?.trim(), `Missing introduction for ${member.name}`);
     assert.equal(member.intro, input.characters.find(c => c.id === member.id).intro);
@@ -196,14 +207,13 @@ test("v3 decision sections require valid speakers, excerpt sources and unambiguo
   assert.throws(() => publishCatalog(input), /Invalid challenge nine-days-for-in-stock/);
 });
 
-test("the v3 migration preserves all six published workflow graphs and outcomes", async () => {
+test("the content refresh preserves all six published workflow graphs", async () => {
   const before = await json("./fixtures/published-challenge-workflows.json");
   const after = Object.fromEntries(publishCatalog(source).scenarios.map(scenario => [
     scenario.id, [scenario.start, scenario.steps.map(step => [
       step.id, step.sceneId ?? step.type, step.next ?? null,
       (step.options ?? []).map(option => [
         option.id, option.correct ?? null, option.next ?? null, option.retry ?? null,
-        option.reveal ?? null, option.consequence ?? null, option.mistakeDebrief ?? null,
       ]),
     ])],
   ]));

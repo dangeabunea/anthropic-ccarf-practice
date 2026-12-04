@@ -36,8 +36,8 @@ export function portrait(character: Character) {
 
 const reportTitles = { evidence: "Evidence", correct: "Correct", incorrect: "Incorrect", hint: "Hint" };
 
-function report(kind: keyof typeof reportTitles, text?: string, focus = true) {
-  return `<section class="case-report" data-kind="${kind}" ${focus ? focusTarget : ""}><h2>${reportTitles[kind]}</h2>${text ? `<p>${formatted(text)}</p>` : ""}</section>`;
+function report(kind: keyof typeof reportTitles, text?: string, focus = true, level: 2 | 3 = 2) {
+  return `<section class="case-report" data-kind="${kind}" ${focus ? focusTarget : ""}><h${level}>${reportTitles[kind]}</h${level}>${text ? `<p>${formatted(text)}</p>` : ""}</section>`;
 }
 
 function excerptContent({ format, text, highlightedHtml, highlightedLines }: Excerpt) {
@@ -119,6 +119,16 @@ function heading({ text, level = 2, focus }: Section<"heading" | "question">, re
   return `<h${level}${resolved ? ' class="case-resolved"' : ""}${focus ? " " + focusTarget : ""}>${formatted(text)}</h${level}>`;
 }
 
+function endingBanner({ artwork, scenarioId }: Section<"ending-banner">) {
+  const panel = artwork?.panels[scenarioId];
+  const title = heading({ type: "heading", text: "Challenge Resolved", focus: true }, true);
+  if (!artwork || !panel) return title;
+
+  const [x, y, width, height] = panel;
+  const style = `--ending-ratio:${width}/${height};--ending-width:${100 * artwork.width / width}%;--ending-x:${-100 * x / artwork.width}%;--ending-y:${-100 * y / artwork.height}%;`;
+  return `<div class="case-ending-art" style="${style}">${title}<img src="./${escapeHtml(artwork.file)}" alt="" width="${artwork.width}" height="${artwork.height}"></div>`;
+}
+
 const renderers: { [K in keyof SectionPayload]: (section: Section<K>, context: Context) => string } = {
   heading: section => heading(section, section.resolved),
   text: ({ text, heading }) => `${heading ? `<h3>${formatted(heading)}</h3>` : ""}<p>${formatted(text)}</p>`,
@@ -135,12 +145,13 @@ const renderers: { [K in keyof SectionPayload]: (section: Section<K>, context: C
     </fieldset><button class="button primary">Apply schema and run review</button></form>`,
   "pull-request-review": ({ review }, { characters }) => reviewThread(review, characters!.get(review.reply.characterId)!),
   "commit-preview": ({ commit }) => committedFile(commit),
+  "ending-banner": endingBanner,
   outcome: ({ text = "", correct }) => correct ? report("correct", text, false) : `<p>${formatted(text)}</p>`,
-  "mistake-review": ({ mistakes = [] }) => mistakes.map(mistake => `<section class="case-mistake"><h3>${formatted(mistake.label)}</h3>
+  "mistake-review": ({ mistakes = [] }) => mistakes.map(mistake => `<section class="case-mistake"><h4>${formatted(mistake.label)}</h4>
     <p>${formatted(mistake.consequence)}</p><p>${formatted(mistake.mistakeDebrief)}</p></section>`).join(""),
   references: ({ references }) => `<div class="case-sources">${references.map(ref =>
     `<a class="text-link" href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.label)} &#8599;</a>`).join("")}</div>`,
-  feedback: ({ kind, text, focus }) => report(kind, text, Boolean(focus)),
+  feedback: ({ kind, text, focus, level }) => report(kind, text, Boolean(focus), level),
   actions: ({ actions }) => `<div class="actions">${actions.map(item => "href" in item
     ? `<a class="button primary" href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`
     : action(item.label, item.id, item.style, item.value)).join("")}</div>`,

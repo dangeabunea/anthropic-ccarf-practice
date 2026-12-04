@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { validateSceneReferences } from "./scene-catalog.mjs";
 import { publishCatalog } from "./publish.mjs";
+import { validateEndingArtwork } from "./ending-artwork.mjs";
 import { site } from "../src/site.ts";
 
 const root = new URL("../", import.meta.url);
@@ -18,14 +19,19 @@ async function readCollection(path) {
 }
 
 const [bank, additionalBank, campaigns, scenarios, manifest, registry] = await Promise.all([
-  readJson("../v1.0-july2026/practice-questions/domain3-questions.json"),
-  readJson("../v1.0-july2026/practice-questions/ccarf-questions-d1-d2-d4-d5.json"),
+  readJson("../v1.1-nov2026/practice-questions/domain3-questions.json"),
+  readJson("../v1.1-nov2026/practice-questions/ccarf-questions-d1-d2-d4-d5.json"),
   readCollection("content/campaigns/"),
   readCollection("content/scenarios/"),
   readJson("content/prototype.json"),
   readJson("assets/characters/characters.json"),
 ]);
 const catalog = publishCatalog({ bank, additionalBank, campaigns, scenarios, manifest, characters: registry.characters });
+const endingArtwork = await readJson("assets/challenge-endings/artwork.json");
+if (!/^[a-z][a-z0-9-]*\.png$/.test(endingArtwork.file)) throw new Error("Invalid ending artwork filename");
+const endingImage = await readFile(new URL(`assets/challenge-endings/${endingArtwork.file}`, root));
+validateEndingArtwork(endingArtwork, endingImage, catalog.scenarios.map(scenario => scenario.id));
+catalog.endingArtwork = endingArtwork;
 const sceneCatalog = await readJson("content/scene-catalog.json");
 validateSceneReferences(sceneCatalog, catalog.scenarios);
 catalog.sceneCatalog = sceneCatalog;
@@ -56,6 +62,7 @@ const html = (await readFile(new URL("index.html", root), "utf8"))
   .replaceAll("{{disclosure}}", () => escapeHtml(site.disclosure));
 await Promise.all([
   ...portraits.map(({ portrait, data }) => writeFile(new URL(portrait, dist), data)),
+  writeFile(new URL(endingArtwork.file, dist), endingImage),
   ...[16, 32, 64, 96, 128].map(size => cp(new URL(`assets/retro-pc-icons/icon-${size}.png`, root), new URL(`icon-${size}.png`, dist))),
   writeFile(new URL("index.html", dist), html),
   cp(new URL("styles.css", root), new URL("styles.css", dist)),

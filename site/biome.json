@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": ["**/*.ts", "**/*.js", "**/*.mjs", "**/*.css", "!!dist"]
+  },
+  "linter": {
+    "rules": {
+      "preset": "none",
+      "correctness": { "preset": "recommended", "noUndeclaredVariables": "error" },
+      "suspicious": {
+        "noDebugger": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateParameters": "error"
+      }
+    }
+  }
+}

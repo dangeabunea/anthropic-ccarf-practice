@@ -6,11 +6,13 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "node --test",
+    "lint": "biome lint --error-on-warnings",
+    "build": "npm run lint && node scripts/build.mjs",
+    "test": "npm run lint && node --test",
     "start": "node scripts/serve.mjs"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "ajv": "^8.20.0",
     "highlight.js": "^11.11.1"
   }

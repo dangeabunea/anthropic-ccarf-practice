@@ -1,0 +1,13 @@
+{
+  "file": "retro-endings.png",
+  "width": 1536,
+  "height": 1024,
+  "panels": {
+    "incomplete-defect-triage": [18, 53, 736, 260],
+    "nine-days-for-in-stock": [783, 53, 737, 260],
+    "works-on-my-machine": [18, 377, 736, 260],
+    "buried-in-the-build-log": [783, 377, 737, 260],
+    "the-date-nobody-printed": [18, 706, 737, 260],
+    "you-said-thursday": [783, 706, 737, 260]
+  }
+}

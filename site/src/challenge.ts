@@ -155,7 +155,7 @@ export class ChallengeVisit {
     attempt.step = next;
     if (next.type === "decision" || (next.type === "evidence" && !next.sceneId)) {
       const mode = next.entryFeedback ?? (next.context ? "authored" : next.type === "decision" ? "continue" : "inline");
-      attempt.feedback = { kind: "correct", text: mode === "authored" ? undefined : option.consequence };
+      attempt.feedback = mode === "none" ? undefined : { kind: "correct", text: mode === "authored" ? undefined : option.consequence };
       attempt.phase = mode === "continue" ? "finding" : "choices";
       return;
     }

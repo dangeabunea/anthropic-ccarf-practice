@@ -521,7 +521,8 @@
           "enum": [
             "authored",
             "inline",
-            "continue"
+            "continue",
+            "none"
           ]
         }
       },

@@ -53,7 +53,6 @@ test("the home page explains why to practice here without unverifiable claims", 
   for (const card of cards) {
     assert.match(card, /<\/h3><p>[^<]+<\/p><p class="benefit-gain"><strong>You get:<\/strong> [^<]+<\/p>/);
   }
-  assert.match(page, /Challenges in Domain 1, Domain 2, Domain 3/);
   assert.doesNotMatch(page, /pass rate|guarantee|\d+\s*min\b|progress is saved|harder than the (real )?exam|\d[\d,]* (students|learners)/i);
 });
 
@@ -71,9 +70,11 @@ test("the homepage links to practice and the challenge inbox without listing ind
   assert.doesNotMatch(page, /href="#challenges\//);
 });
 
-test("the home page reports the total from the published practice banks", () => {
-  assert.match(homePage(), /60 free practice questions/);
-  assert.match(renderHome({ scenarios, characters, practiceBanks: { 3: practiceBanks[3] } }), /12 free practice questions/);
+test("the home page reports published question and challenge counts in the exam map", () => {
+  assert.ok(homePage().includes("60 free practice questions · 6 hands-on challenges to test your judgment and spot gaps in your exam prep"));
+  const smallerCatalog = { characters, practiceBanks: { 3: practiceBanks[3] } };
+  assert.match(renderHome({ ...smallerCatalog, scenarios: scenarios.slice(0, 1) }), /12 free practice questions · 1 hands-on challenge to/);
+  assert.match(renderHome({ ...smallerCatalog, scenarios: [] }), /12 free practice questions<\/p>/);
 });
 
 test("the challenge invitation introduces the active team and leads to the inbox", () => {
@@ -122,8 +123,10 @@ test("each additional domain launches a quiz scoped to that domain", () => {
   }
 });
 
-test("the exam overview offers domain links only and defers the Expansion Pack", () => {
+test("the exam overview links to the November 2026 v1.1 guide and defers the Expansion Pack", () => {
   const page = examPage();
+  assert.match(page, /November 2026/);
+  assert.match(page, /href="https:\/\/cc\.sj-cdn\.net\/instructor\/[^"]+\/1794946250\/Claude_Certified_Architect_-_Foundations_Exam_Guide\.pdf"[^>]*>Official exam guide v1\.1 \(PDF\)<\/a>/);
   assert.doesNotMatch(page, /href="#challenges|Expansion Pack|€14\.99|Exam Simulator|User Prep Report|Additional Challenges/);
 });
 

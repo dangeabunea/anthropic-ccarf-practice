@@ -7,7 +7,7 @@ async function json(path) {
   return JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 }
 
-const bank = await json("../../v1.0-july2026/practice-questions/domain3-questions.json");
+const bank = await json("../../v1.1-nov2026/practice-questions/domain3-questions.json");
 test("single and multiple responses require the exact correct choices", () => {
   const single = bank.questions.find(question => typeof question.correct === "string");
   const multiple = bank.questions.find(question => Array.isArray(question.correct));

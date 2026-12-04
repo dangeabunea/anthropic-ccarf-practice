@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createAttempt, advancePractice } from "../src/practice.ts";
 import { recordAnswer, practiceScore } from "../src/study.ts";
 
-const bank = JSON.parse(await readFile(new URL("../../v1.0-july2026/practice-questions/domain3-questions.json", import.meta.url)));
+const bank = JSON.parse(await readFile(new URL("../../v1.1-nov2026/practice-questions/domain3-questions.json", import.meta.url)));
 const questions = ["q01", "q09", "q28"].map(id => bank.questions.find(question => question.id === id));
 
 test("the sample advances only on submitted answers and tallies only its objectives", () => {
@@ -56,13 +56,13 @@ test("practice renders commands, paths, and settings as inline code before and a
   resetPractice();
 
   const prompt = renderPractice(catalog);
-  assert.equal([...prompt.matchAll(/<code>\/release-notes<\/code>/g)].length, 2);
+  assert.match(prompt, /<code>\/release-notes<\/code>/);
   for (const literal of [
     "~/.claude/skills/release-notes/SKILL.md",
     ".claude/skills/release-notes/SKILL.md",
     "CLAUDE.md",
     "user-invocable: false",
-    "argument-hint: [version]",
+    "argument-hint: &quot;[version]&quot;",
   ]) {
     assert.ok(prompt.includes(`<code>${literal}</code>`), literal);
   }

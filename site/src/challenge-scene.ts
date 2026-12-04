@@ -1,4 +1,4 @@
-import type { CommitResource, DialogueLine, Excerpt, Fix, ReviewThread, SupportTicket, TerminalStep } from "./study.ts";
+import type { CommitResource, DialogueLine, EndingArtwork, Excerpt, Fix, ReviewThread, SupportTicket, TerminalStep } from "./study.ts";
 
 type Action = { label: string; id: string; style?: string; value?: string } | { label: string; href: string };
 export type SectionPayload = {
@@ -14,10 +14,11 @@ export type SectionPayload = {
   "field-selection": { fields: string[]; requiredFields: string[] };
   "pull-request-review": { review: ReviewThread };
   "commit-preview": { commit: CommitResource };
+  "ending-banner": { artwork?: EndingArtwork; scenarioId: string };
   outcome: { text?: string; correct?: boolean };
   "mistake-review": { mistakes?: { label: string; consequence: string; mistakeDebrief: string }[] };
   references: { references: { label: string; url: string }[] };
-  feedback: { kind: "evidence" | "correct" | "incorrect" | "hint"; text?: string };
+  feedback: { kind: "evidence" | "correct" | "incorrect" | "hint"; text?: string; level?: 2 | 3 };
   actions: { actions: Action[] };
   sender: { characterId: string };
   cast: { characterIds: string[] };
