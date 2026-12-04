@@ -53,10 +53,25 @@ function explanationLine(line: string) {
       <p>${formatted(line.slice("Exam tip:".length).trim())}</p>
     </aside>`;
   }
-  if (!line.startsWith("Docs:")) return `<p>${formatted(line)}</p>`;
-  const links = escapeHtml(line).replace(/https?:\/\/\S+/g,
-    url => `<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
-  return `<p>${links}</p>`;
+  return `<p>${formatted(line)}</p>`;
+}
+
+function documentation(lines: string[], objectiveUrl?: string) {
+  const links = new Map<string, string>();
+  for (const line of lines) {
+    if (!line.startsWith("Docs:")) continue;
+    for (const url of line.match(/https?:\/\/\S+/g) ?? []) links.set(url, url);
+  }
+  if (objectiveUrl && /^https?:\/\//.test(objectiveUrl) && !links.has(objectiveUrl)) {
+    links.set(objectiveUrl, "Read the Claude Code documentation");
+  }
+  if (!links.size) return "";
+  return `<section class="practice-docs">
+    <h3><img src="./retro-notebook.png" width="24" height="24" alt="">Docs</h3>
+    <ul>${Array.from(links, ([url, label]) =>
+      `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a></li>`
+    ).join("")}</ul>
+  </section>`;
 }
 
 function feedback(question: Question, docs?: string) {
@@ -64,14 +79,15 @@ function feedback(question: Question, docs?: string) {
   const detail = answerFeedback(question, selected);
   const lines = question.explanation.split("\n");
   const explanation = "explanation" in detail
-    ? lines.map(explanationLine).join("")
+    ? lines.filter(line => !line.startsWith("Docs:") && !line.startsWith("Source:")).map(explanationLine).join("")
     : `${detail.mistakes.map(option => `<p>${formatted(option.why)}</p>`).join("")}
        <h3>${detail.correctAnswers.length === 1 ? "Correct answer" : "Correct answers"}</h3>
        ${detail.correctAnswers.map(option => `<p>${formatted(option.text)}</p>`).join("")}
        ${lines.filter(line => line.startsWith("Exam tip:")).map(explanationLine).join("")}`;
   return `<section class="feedback">
     <h2 tabindex="-1">${verdict(isCorrect(question, selected))}</h2>${explanation}
-    ${docs ? `<p class="feedback-links"><a href="${escapeHtml(docs)}" target="_blank" rel="noopener">Read the Claude Code documentation</a></p>` : ""}
+    ${documentation(lines, docs)}
+    ${"explanation" in detail ? lines.filter(line => line.startsWith("Source:")).map(explanationLine).join("") : ""}
   </section>`;
 }
 

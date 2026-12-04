@@ -13,4 +13,6 @@ See the [implementation plan](../plans/multi-domain-practice.md).
 
 Across all five domains, each URL on a Docs line is a separate underlined link in feedback and answer review. Links wrap on narrow screens and open in a new tab so learners keep their place.
 
+Group question and objective links under one Docs heading with the retro notebook icon. Show one list item per distinct URL after either answer outcome and in review. Omit the section when there are no links. Keep exam guide citations separate.
+
 After either answer outcome and in review, show each authored exam tip once in a lightbulb section with a visible Exam tip label. Keep inline code formatting and put sources outside the section. Hide tips until submission.

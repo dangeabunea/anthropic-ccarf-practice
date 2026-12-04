@@ -110,7 +110,13 @@ code { font: .91em var(--mono); background: var(--purple-weak); padding: .1em .3
   color: #684414;
   line-height: 1.25;
 }
-.feedback-links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
+.practice-docs { margin: 16px 0; }
+.practice-docs h3 { display: flex; align-items: center; gap: 8px; }
+.practice-docs img { image-rendering: pixelated; }
+.practice-docs ul { margin: 6px 0 0; padding-left: 32px; }
+.practice-docs li + li { margin-top: 5px; }
+.practice-docs li::marker { color: var(--purple); }
+.practice-docs a { text-underline-offset: 3px; }
 .result-panel { display: grid; grid-template-columns: minmax(110px, .42fr) minmax(0, 1fr); align-items: center; gap: 24px; max-width: 825px; }
 .score { color: var(--purple-dark); }
 .score strong { font: 700 3.2rem/1 var(--display); letter-spacing: -.06em; }

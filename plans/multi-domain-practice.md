@@ -10,4 +10,6 @@ Let the active question panel use the shared page width. Check the long Domain 5
 
 Render documentation links in the shared feedback renderer using the existing Docs lines. Test multiple URLs in feedback and review, then verify that opening a link preserves the quiz and long links wrap on mobile.
 
+Combine authored links and optional objective documentation in one shared list. Check duplicate links, empty sections, both answer outcomes and the separate guide citation.
+
 Keep each Exam tip on its own explanation line. Render it in shared feedback for both outcomes and review. Check all published questions for one tip each and verify wrapping on a narrow screen.

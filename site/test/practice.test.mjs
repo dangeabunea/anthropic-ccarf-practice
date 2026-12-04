@@ -137,8 +137,26 @@ test("each documentation URL opens separately in feedback and results", async ()
   for (const screen of ["feedback", "results"]) {
     if (screen === "results") handlePractice("practice-results", "", catalog);
     const html = renderPractice(catalog);
+    assert.match(html, /class="practice-docs"[\s\S]*retro-notebook.png[\s\S]*<ul>/);
+    assert.equal(html.match(/<li><a href="https:\/\/example.org/g)?.length, 2);
     for (const url of ["https://example.org/a?x=1&amp;y=2", "https://example.org/b#section"]) {
       assert.ok(html.includes(`<a href="${url}" target="_blank" rel="noopener">${url}</a>`), screen);
     }
   }
+});
+
+test("misses share the Docs list, deduplicate objective links and omit empty sections", async () => {
+  const { renderPractice, handlePractice, resetPractice } = await import("../src/practice-view.ts");
+  const question = { ...bank.questions.find(q => q.id === "q34") };
+  const objective = { docs: "https://example.org/guide" };
+  const catalog = { bank: { ...bank, questions: [question], taskStatements: { [question.task]: objective } } };
+  question.explanation = "Docs: https://example.org/topic https://example.org/guide";
+  resetPractice();
+  handlePractice("answer", ["a", "d"], catalog);
+  const html = renderPractice(catalog);
+  assert.equal(html.match(/href="https:\/\/example.org\/guide"/g)?.length, 1);
+  assert.ok(html.includes('href="https://example.org/topic"'));
+  delete objective.docs;
+  question.explanation = "No documentation.";
+  assert.doesNotMatch(renderPractice(catalog), /class="practice-docs"/);
 });

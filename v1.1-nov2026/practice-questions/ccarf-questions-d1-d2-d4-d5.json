@@ -1126,26 +1126,26 @@
         {
           "id": "a",
           "text": "Add a free-text rationale field to each finding explaining why it was flagged, and review the rationales of dismissed ones.",
-          "why": "This adds context, but rationales are worded differently each time, just like the messages, so they still cannot be grouped or counted to find the constructs behind the dismissals."
+          "why": "A rationale can explain an individual finding, but the reviewer may describe the same code as \"Exception ignored\" in one message and \"Empty catch block\" in another. A shared label such as `EMPTY_CATCH` lets the team count both under the same pattern."
         },
         {
           "id": "b",
-          "text": "Add a normalized `detected_pattern` field for the triggering construct, such as `EMPTY_CATCH_ALL`, and group dismissals by that value.",
-          "why": "A structured field recording the construct behind each finding turns dismissals into data that can be grouped and counted. The team can then see which patterns are dismissed most and write explicit criteria or examples for exactly those."
+          "text": "Add a `detected_pattern` field to each finding. Use a consistent label for the code pattern that triggered it, then compare dismissal rates by label.",
+          "why": "Two messages such as \"Exception ignored\" and \"Empty catch block\" may describe the same code. Give both the label `EMPTY_CATCH`. Recording it on every finding lets the team divide dismissals by total findings for that pattern."
         },
         {
           "id": "c",
           "text": "Turn off the error-handling category for now, until developers report which of its past findings they disagreed with.",
-          "why": "Temporarily disabling a noisy category is a valid way to protect trust, so this is not unreasonable. But the stem says the category catches real defects and must keep running, and waiting for manual reports still gives no systematic record of which constructs are involved."
+          "why": "Disabling the category also removes useful findings. The 45% rate combines several code patterns. Comparing dismissal rates by pattern can reveal a narrow problem the team can investigate while keeping the review active."
         },
         {
           "id": "d",
           "text": "Require developers to type a short reason whenever they dismiss a finding, and review those reasons each week.",
-          "why": "Dismissal reasons add useful context, so this partly helps. But the reasons are free text written by many people, they depend on developer effort, and they describe opinions rather than the construct the model reacted to, so grouping them is as hard as grouping the messages."
+          "why": "Developer comments can help explain a dismissal. They do not tell you how often the reviewer flagged the same code pattern and developers accepted it. Label every finding so you can compare dismissed findings with all findings for that pattern."
         }
       ],
       "correct": "b",
-      "explanation": "A stable `detected_pattern` value lets the team group findings by the code construct that triggered them. Inspect a sample of the dismissed findings in the largest groups before revising the criteria. A dismissal flags a possible false positive and is not by itself a verified label.\nExam tip: Track which construct produced each finding so reviewers can investigate patterns in dismissals.\nDocs: https://platform.claude.com/docs/en/test-and-evaluate/develop-tests\nSource: CCAR-F exam guide v1.1, Task Statement 4.4, p. 18"
+      "explanation": "The category tells you the general issue, such as error handling. The `detected_pattern` field records the specific code that triggered the finding. For example, the reviewer might write \"Exception ignored\" or \"Empty catch block\" for the same pattern. Give both findings the label `EMPTY_CATCH`.\nSuppose developers dismiss 40 of 50 `EMPTY_CATCH` findings (80%) and 5 of 50 `MISSING_RETRY` findings (10%). Together that gives the reported 45%. Now the team knows where to investigate first.\nInspect dismissed and accepted examples. If the reviewer flags intentional cleanup code, add examples to the review prompt that distinguish safe cleanup from a swallowed error. Run the review again and check whether dismissals fall while real defects are still caught. A dismissal alone does not prove a false positive.\nExam tip: Record the triggering pattern on every finding. That gives you both counts for each pattern’s dismissal rate.\nDocs: https://platform.claude.com/docs/en/test-and-evaluate/develop-tests\nSource: CCAR-F exam guide v1.1, Task Statement 4.4, p. 18"
     },
     {
       "id": "q27",
@@ -1153,32 +1153,32 @@
       "scenario": "ci",
       "kind": "skills",
       "difficulty": "tricky",
-      "concept": "A batch request cannot pause for your code to execute a tool, so an agentic tool loop can be batched only as one generation turn per request, with tools executed between batch rounds.",
-      "stem": "Your nightly CI job writes tests for the modules changed that day. Each module runs as a synchronous loop: Claude proposes tests, calls a run_tests tool that your CI runner executes, reads the failures and revises, usually for three to five rounds. The output is reviewed only at a weekly planning meeting, so the team wants to move the job to the Message Batches API. A colleague's prototype submits each module as a single batch request with run_tests defined, but every result comes back ending in a run_tests tool_use block, with no revised tests. Which design keeps the generate-run-revise cycle while using batches?",
+      "concept": "When a batch response requests a client tool, the application runs it and includes its result in a later batch request.",
+      "stem": "Each night, Claude writes tests for several changed modules. Your CI runner executes the tests using a local tool called `run_tests`. Claude reads the failures and revises the tests. Most modules need several rounds. To cut costs, the team tries the Message Batches API. It submits one request per module and includes the tool definition. Each response ends with a `tool_use` block requesting `run_tests`. No tests have run. The team can wait for results. Which design preserves the feedback loop and makes the most use of batch pricing?",
       "options": [
         {
           "id": "a",
-          "text": "Set tool_choice to 'none' in each batch request so Claude writes its final tests without stopping to call run_tests.",
-          "why": "The requests would finish with text, but the tests would never run, so the cycle of running and revising is gone. The output is first-draft tests that no one has executed."
+          "text": "Disable tool calls and ask Claude to predict failures, revise the tests and return a final version in the same batch request.",
+          "why": "Claude can predict likely failures, but it never sees what happened when CI ran the tests. The workflow requires feedback from actual test runs."
         },
         {
           "id": "b",
-          "text": "Raise max_tokens on each batch request so it has room to complete all of its run_tests rounds before it ends.",
-          "why": "max_tokens caps output length. The request ends because it called a tool your runner must execute, and no output allowance lets the runner execute it in the middle of a batch request."
+          "text": "Increase `max_tokens` for each module so Claude can request a test run, read the failures and revise the tests in one response.",
+          "why": "The response ended because Claude requested a local tool. A larger output allowance cannot run the tests or supply their results. The CI runner must do that work."
         },
         {
           "id": "c",
-          "text": "Run the first round of each module in a batch, then move each module to the synchronous API for the later rounds.",
-          "why": "This works, which makes it tempting, but most rounds give up the batch savings. Nothing about the later rounds needs a synchronous call when the output waits for a weekly meeting."
+          "text": "Run the requested tests in CI, then use synchronous API calls for each module until Claude finishes revising its tests.",
+          "why": "This preserves the feedback loop. However, only the first round gets batch pricing. The team can wait, so it can also batch the follow-up requests for modules that need another round."
         },
         {
           "id": "d",
-          "text": "Treat each round as a batch: run the returned run_tests calls in CI, then send their results in the next batch.",
-          "why": "Correct. A batch request cannot pause for your code to execute a tool, so each request does one generation turn. The runner executes the requested tests between rounds, and the next batch carries the conversation with the tool results, so the cycle survives on the batch API."
+          "text": "Run the requested tests in CI. Submit a new batch with each module’s conversation and test results. Repeat for modules that need another round.",
+          "why": "Each batch groups independent modules at the same stage. Within a module, Claude needs the actual test results before it can revise the tests. CI supplies those results between batches."
         }
       ],
       "correct": "d",
-      "explanation": "A batch request can return a client `tool_use` block. Your CI runner must execute `run_tests` and send the tool result in a follow-up batch request to continue the conversation. Anthropic-hosted server tools can run their own loop inside a batch request. The runner in this scenario is an application tool.\nExam tip: Batch the model turns and run client tools between rounds.\nDocs: https://platform.claude.com/docs/en/build-with-claude/batch-processing#server-tools-and-the-agentic-loop https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls\nSource: CCAR-F exam guide v1.1, Task Statement 4.5, p. 19"
+      "explanation": "Defining `run_tests` tells Claude how to request a test run. The tool runs on your CI machine. A `tool_use` block means Claude has asked CI to run the tests, and that request to Claude is complete.\nSuppose the first batch covers the refunds and payments modules. CI runs the requested tests for each. The refund tests fail. To let Claude revise them, the runner keeps the refund conversation, appends Claude’s response and adds the failure output as a matching `tool_result`. It sends that conversation as a new request in the next batch. Each module gets its own results.\nRepeat until each module is finished. Switching to synchronous calls would also work, but the later rounds would lose batch pricing.\nExam tip: Batch independent requests across modules. Within each module, run the client tool between Claude’s turns.\nDocs: https://platform.claude.com/docs/en/build-with-claude/batch-processing#server-tools-and-the-agentic-loop https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls\nSource: CCAR-F exam guide v1.1, Task Statement 4.5, p. 19"
     },
     {
       "id": "q28",
@@ -2068,7 +2068,7 @@
       "kind": "skills",
       "difficulty": "standard",
       "concept": "Use observable report and skip criteria to distinguish unbounded retries from bounded loops.",
-      "stem": "Your PR reviewer says “Flag dangerous retry loops.” It correctly catches unbounded retries for background jobs, but it also flags loops that return immediately on a terminal error and stop at a configured limit. Developers want to keep the true findings while reducing noise. Which instruction best gives Claude a decision rule it can apply to unfamiliar code?",
+      "stem": "Your team uses Claude to review pull requests automatically in its CI pipeline. The review prompt tells Claude to “flag dangerous retry loops.” Claude correctly flags background jobs that can retry indefinitely. It also flags loops that stop after a configured number of attempts and exit immediately on a non-retryable error. Which replacement instruction would help Claude reduce false positives while still catching unbounded retries in unfamiliar code?",
       "options": [
         {
           "id": "a",
