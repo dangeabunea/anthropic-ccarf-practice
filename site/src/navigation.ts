@@ -70,7 +70,7 @@ function teamInvitation({ scenarios, characters }: Pick<Catalog, "scenarios" | "
 }
 
 export function homePage({ scenarios, characters, practiceBanks }: Pick<Catalog, "scenarios" | "characters" | "practiceBanks">) {
-  const questionCount = Object.values(practiceBanks).reduce((total, bank) => total + bank.questions.length, 0);
+  const questionCount = Object.values(practiceBanks).reduce((total, bank) => total + (bank?.questions.length ?? 0), 0);
   const challengeCount = scenarios.length;
   const challengeNote = challengeCount
     ? ` · ${challengeCount} hands-on challenge${challengeCount === 1 ? "" : "s"} to test your judgment and spot gaps in your exam prep`

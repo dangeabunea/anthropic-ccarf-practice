@@ -15,6 +15,10 @@ The local site publishes [fixed v1.1 practice sets](specs/exam-guide-v1-1.md) fo
 
 ## Local setup
 
+[Saved practice results](specs/practice-results.md) survive reloads on the same browser origin. The last confirmed answer replaces the previous result for that guide and domain. Unfinished attempts and challenge progress still reset on reload.
+
+The local preview footer includes **Reset saved practice results**. It clears all guides after confirmation. Set `PRACTICE_RESULTS_RESET=0` before starting the preview to hide it. Static builds omit the control.
+
 Run from the repository root with Node.js 22.13 or later.
 
 ```sh

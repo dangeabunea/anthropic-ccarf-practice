@@ -7,6 +7,55 @@ import { recordAnswer, practiceScore } from "../src/study.ts";
 const bank = JSON.parse(await readFile(new URL("../../v1.1-nov2026/practice-questions/domain3-questions.json", import.meta.url)));
 const questions = ["q01", "q09", "q28"].map(id => bank.questions.find(question => question.id === id));
 
+test("only the final confirmed answer saves, before results and once per completed run", async () => {
+  const { handlePractice, resetPractice } = await import("../src/practice-view.ts");
+  const catalog = { bank: { ...bank, questions } };
+  const saved = [];
+  const store = { saveCompletedAttempt(domain, items, attempt) {
+    saved.push({ domain, items, attempt: structuredClone(attempt) });
+    return { success: true };
+  } };
+  const act = (action, value = "") => handlePractice(action, value, catalog, 3, store);
+  resetPractice();
+  for (const answer of [["b"], ["b"]]) {
+    act("answer", answer);
+    act("practice-next");
+  }
+  act("answer", ["c"]);
+  assert.equal(saved.length, 0);
+  act("answer", ["c", "e"]);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].domain, 3);
+  assert.deepEqual(saved[0].items, questions);
+  assert.equal(saved[0].attempt.finished, false);
+  assert.deepEqual(saved[0].attempt.answers.q28, ["c", "e"]);
+  act("answer", ["c", "e"]);
+  act("practice-results");
+  act("practice-retake");
+  act("answer", ["b"]);
+  resetPractice();
+  assert.equal(saved.length, 1);
+});
+
+test("a single formatted exam tip appears after either outcome and in review", async () => {
+  const { renderPractice, handlePractice, resetPractice } = await import("../src/practice-view.ts");
+  const question = { ...bank.questions.find(q => q.id === "q34"),
+    explanation: "Explanation\nExam tip: Check `tools` & permissions.\nSource: Guide" };
+  const catalog = { bank: { ...bank, questions: [question] } };
+  for (const answer of [["a", "d"], ["b", "e"]]) {
+    resetPractice();
+    assert.doesNotMatch(renderPractice(catalog), /exam-tip/);
+    handlePractice("answer", answer, catalog);
+    for (const screen of ["feedback", "review"]) {
+      if (screen === "review") handlePractice("practice-results", "", catalog);
+      const html = renderPractice(catalog);
+      assert.equal(html.match(/class="exam-tip"/g)?.length, 1);
+      assert.match(html, /Check <code>tools<\/code> &amp; permissions\./);
+      assert.doesNotMatch(html, /Exam tip:/);
+    }
+  }
+});
+
 test("the sample advances only on submitted answers and tallies only its objectives", () => {
   const attempt = createAttempt();
   assert.equal(advancePractice(attempt, questions), false);
@@ -76,4 +125,20 @@ test("practice renders commands, paths, and settings as inline code before and a
   handlePractice("answer", ["b", "e"], catalog);
   const correctFeedback = renderPractice(catalog).split('<section class="feedback">')[1];
   assert.ok(correctFeedback.includes("<code>$ARGUMENTS</code> is empty"));
+});
+
+test("each documentation URL opens separately in feedback and results", async () => {
+  const { renderPractice, handlePractice, resetPractice } = await import("../src/practice-view.ts");
+  const question = { ...bank.questions.find(q => q.id === "q34"),
+    explanation: "Docs: https://example.org/a?x=1&y=2 https://example.org/b#section" };
+  const catalog = { bank: { ...bank, questions: [question] } };
+  resetPractice();
+  handlePractice("answer", ["b", "e"], catalog);
+  for (const screen of ["feedback", "results"]) {
+    if (screen === "results") handlePractice("practice-results", "", catalog);
+    const html = renderPractice(catalog);
+    for (const url of ["https://example.org/a?x=1&amp;y=2", "https://example.org/b#section"]) {
+      assert.ok(html.includes(`<a href="${url}" target="_blank" rel="noopener">${url}</a>`), screen);
+    }
+  }
 });

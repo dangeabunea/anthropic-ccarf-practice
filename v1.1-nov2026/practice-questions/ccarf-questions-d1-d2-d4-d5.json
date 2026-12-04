@@ -216,7 +216,7 @@
       "kind": "knowledge",
       "difficulty": "tricky",
       "concept": "The coordinator needs access to the Agent tool to invoke registered SDK subagents. The built-in tool set determines availability and allowedTools handles pre-approval.",
-      "stem": "A TypeScript Agent SDK coordinator registers four research subagents. Its configured built-in tool list is `tools: [\"Read\", \"Glob\"]`. Traces show that it answers directly instead of delegating, and inspection confirms that the spawning tool is absent from the session tool list. The team wants to enable delegation while keeping the coordinator’s built-in tool set narrow. Which change best meets that goal?",
+      "stem": "An Agent SDK coordinator registers four research subagents. Its configured built-in tool list is `tools: [\"Read\", \"Glob\"]`. Traces show that it answers directly instead of delegating, and inspection confirms that the spawning tool is absent from the session tool list. The team wants to enable delegation while keeping the coordinator’s built-in tool set narrow. Which change best meets that goal?",
       "options": [
         {
           "id": "a",
@@ -248,32 +248,32 @@
       "scenario": "support",
       "kind": "skills",
       "difficulty": "standard",
-      "concept": "Human handoffs need a structured, self-contained summary (customer ID, root cause, actions taken, recommended action), because the human cannot see the conversation.",
-      "stem": "Your support agent escalates about 15% of conversations through `escalate_to_human`, whose only parameter is a free-text `reason`. Human agents see only that text in their queue, not the conversation. Typical reasons read \"Customer needs help with refund,\" and humans spend the first five minutes of each case re-asking the customer for details the agent had already collected. Team leads want every escalated case to be actionable at a glance. Which change best addresses this?",
+      "concept": "A structured handoff summary lets a human continue a case mid-process without access to the conversation transcript.",
+      "stem": "A support agent uses `escalate_to_human` for refunds that need human review. The tool takes a free-text `reason`, which is all the reviewer sees. Even after the agent identifies the customer and investigates the charge, tickets often say only \"Customer needs help with refund.\" Reviewers have to repeat the investigation. Which change would most reliably let them pick up each case where the agent left off?",
       "options": [
         {
           "id": "a",
-          "text": "Attach the complete raw conversation transcript to every escalation ticket so that human agents can read everything that happened.",
-          "why": "This gives humans access to the facts and is better than the current state, but they would still have to read and interpret a long transcript before acting. It does not meet the requirement that cases be actionable at a glance."
+          "text": "Attach the conversation transcript to the ticket and highlight messages about the disputed charge and the requested refund.",
+          "why": "Highlights help the reviewer find evidence, but the reviewer still has to reconstruct the root cause and decide what remains to be done. A handoff summary carries the result of the investigation forward."
         },
         {
           "id": "b",
-          "text": "Add a template to the system prompt listing the facts the agent should write into `reason`: customer, order, cause, actions, next step.",
-          "why": "The content is right, so this is a real improvement, but it is still free text that depends on the agent following the template. Facts can be missing or buried, and the queue cannot show or check them field by field, so not every case is actionable at a glance."
+          "text": "Give the agent a system prompt template for `reason` with sections for customer ID, root cause, refund amount and recommended action.",
+          "why": "The template asks for the right details. The gap is enforcement. If the agent omits the refund amount, `escalate_to_human` still accepts the text. Defining required fields in the tool input lets the application flag an omission before the ticket enters the queue."
         },
         {
           "id": "c",
-          "text": "At escalation time, have a second model summarize the full conversation into a short digest attached to the ticket.",
-          "why": "A digest is shorter than the transcript, but free text provides no fields for the queue to validate. It can still omit verification status, amounts or a recommended action."
+          "text": "Have a second agent summarize the investigation and proposed resolution in `reason` using the transcript and the customer record.",
+          "why": "A second agent can condense the investigation, but the tool still accepts any summary. A reviewer might receive a diagnosis without the customer ID or refund amount. A structured handoff gives the application specific fields to check."
         },
         {
           "id": "d",
-          "text": "Require and validate structured handoff fields for verification status, relevant IDs, root cause, actions taken and the recommended next step.",
-          "why": "The receiving queue can show and check the fields a human needs to act. Include the amount and its currency when the issue concerns a refund."
+          "text": "Define the handoff summary in the `escalate_to_human` input schema, with required fields for customer ID, root cause, refund amount and recommended action.",
+          "why": "The application can validate the handoff fields and display them directly in the queue so the reviewer can continue the investigation."
         }
       ],
       "correct": "d",
-      "explanation": "Require the details the receiving human needs and validate the handoff before sending it. Keep the summary self-contained, including verification status, relevant IDs, root cause, actions already taken and the proposed next step. Include the amount and its currency for a refund case. Record unknown facts as unknown when verification has not happened yet.\nExam tip: A human who cannot see the conversation needs a self-contained, structured handoff.\nDocs: https://platform.claude.com/docs/en/build-with-claude/structured-outputs\nSource: CCAR-F exam guide v1.1, Task Statement 1.4, p. 7"
+      "explanation": "Task Statement 1.4 covers structured handoffs during a workflow. The reviewer has no transcript, so the ticket must carry the findings and the decision still pending. For example, “Customer C184 was charged twice for order 72. Review a $45 refund for the duplicate charge.”\nA prompt template can request the same details. Required tool inputs let the application check for missing fields before creating the ticket. If the cause is unknown, the summary should say so and recommend what to investigate next.\nExam tip: Identify what context the receiving agent can access and what information they need to continue.\nDocs: https://platform.claude.com/docs/en/build-with-claude/structured-outputs\nSource: CCAR-F exam guide v1.1, Task Statement 1.4, p. 7"
     },
     {
       "id": "q07",
@@ -847,7 +847,7 @@
         },
         {
           "id": "c",
-          "text": "Use Glob with the pattern services/**/*.integration.test.* and compare the complete set of matching paths with the 42 service folders.",
+          "text": "Use Glob with the pattern services/**/integration/*.test.* and compare the matching paths with the 42 service folders.",
           "why": "Right tool, wrong pattern. The convention puts test files next to the code, not in an integration folder, so almost every service would be reported as untested."
         },
         {
@@ -1400,7 +1400,7 @@
         "a",
         "d"
       ],
-      "explanation": "Tool results accumulate in context and consume tokens out of proportion to their relevance, so trim them to the fields the task needs before they are appended. Progressive summarization blurs exact amounts, dates and customer-stated expectations, so extract those transactional facts into a persistent case-facts block that is sent with every prompt and never summarized. In multi-issue sessions, keep one structured entry per issue in that layer. Exam tip: context filled by bloated tool output + exact figures lost after summarizing → trim tool results to relevant fields + persistent case-facts block. Source: CCAR-F exam guide, Task Statement 5.1\nSource: CCAR-F exam guide v1.1, Task Statement 5.1, p. 20"
+      "explanation": "Tool results accumulate in context and consume tokens out of proportion to their relevance, so trim them to the fields the task needs before they are appended. Progressive summarization blurs exact amounts, dates and customer-stated expectations, so extract those transactional facts into a persistent case-facts block that is sent with every prompt and never summarized. In multi-issue sessions, keep one structured entry per issue in that layer.\nExam tip: context filled by bloated tool output + exact figures lost after summarizing → trim tool results to relevant fields + persistent case-facts block.\nSource: CCAR-F exam guide v1.1, Task Statement 5.1, p. 20"
     },
     {
       "id": "q32",
@@ -1433,7 +1433,7 @@
         }
       ],
       "correct": "b",
-      "explanation": "In long inputs, models reliably use the beginning and end but can miss findings from the middle (the \"lost in the middle\" effect). Put a summary of the key findings from every part at the start, and organize the detailed results under explicit section headers, so no finding depends on its position. When downstream budgets are tight, upstream agents can also return structured key facts instead of verbose reasoning. Exam tip: synthesis drops findings from the middle of a long joined input → key-findings summary first + explicit section headers. Source: CCAR-F exam guide, Task Statement 5.1\nSource: CCAR-F exam guide v1.1, Task Statement 5.1, p. 20"
+      "explanation": "In long inputs, models reliably use the beginning and end but can miss findings from the middle (the \"lost in the middle\" effect). Put a summary of the key findings from every part at the start, and organize the detailed results under explicit section headers, so no finding depends on its position. When downstream budgets are tight, upstream agents can also return structured key facts instead of verbose reasoning.\nExam tip: synthesis drops findings from the middle of a long joined input → key-findings summary first + explicit section headers.\nSource: CCAR-F exam guide v1.1, Task Statement 5.1, p. 20"
     },
     {
       "id": "q33",
@@ -1466,7 +1466,7 @@
         }
       ],
       "correct": "c",
-      "explanation": "Appropriate escalation triggers include an explicit customer request for a human, policy exceptions or gaps, and an inability to make progress. When the customer explicitly asks for a person, escalate immediately without first investigating, even if the issue is simple. Offering to resolve first is for customers who are frustrated but have not asked for a human. Exam tip: customer explicitly asks for a person on an easy issue → escalate now, no investigation or resolution attempt first. Source: CCAR-F exam guide, Task Statement 5.2\nSource: CCAR-F exam guide v1.1, Task Statement 5.2, p. 21"
+      "explanation": "Appropriate escalation triggers include an explicit customer request for a human, policy exceptions or gaps, and an inability to make progress. When the customer explicitly asks for a person, escalate immediately without first investigating, even if the issue is simple. Offering to resolve first is for customers who are frustrated but have not asked for a human.\nExam tip: customer explicitly asks for a person on an easy issue → escalate now, no investigation or resolution attempt first.\nSource: CCAR-F exam guide v1.1, Task Statement 5.2, p. 21"
     },
     {
       "id": "q34",
@@ -1499,7 +1499,7 @@
         }
       ],
       "correct": "d",
-      "explanation": "Aggregate accuracy can mask poor performance on particular document types or fields, especially small or sparse segments that contribute little to the overall figure. Before automating extractions, validate accuracy by document type and by field, and reduce human review only for segments that meet the bar. Exam tip: high overall accuracy + plan to remove review for everything → break accuracy down by document type and field first. Source: CCAR-F exam guide, Task Statement 5.5\nSource: CCAR-F exam guide v1.1, Task Statement 5.5, pp. 22–23"
+      "explanation": "Aggregate accuracy can mask poor performance on particular document types or fields, especially small or sparse segments that contribute little to the overall figure. Before automating extractions, validate accuracy by document type and by field, and reduce human review only for segments that meet the bar.\nExam tip: high overall accuracy + plan to remove review for everything → break accuracy down by document type and field first.\nSource: CCAR-F exam guide v1.1, Task Statement 5.5, pp. 22–23"
     },
     {
       "id": "q35",
@@ -1607,27 +1607,27 @@
       "kind": "skills",
       "difficulty": "tricky",
       "concept": "Delegate focused investigation to fresh subagents and pass a summary of earlier findings they need.",
-      "stem": "A team lead is using Claude Code to plan the migration of a large legacy payments repository. Phase 1, mapping the module structure, filled the main session with thousands of lines of search and file-read output, and replies have become slow and vague. Phase 2 has to answer focused questions such as \"find all test files touching refunds\" and \"trace refund-flow dependencies\". Each answer depends on Phase 1's conclusions, but not on its raw search output. The team is using fresh, non-forked subagents for Phase 2. Which **two** approaches best keep the main session focused while producing accurate Phase 2 answers?",
+      "stem": "A team has finished Phase 1 of a payments migration. Claude Code mapped the repository in the main session, leaving thousands of lines of search results and file contents in the conversation. The team trusts the module map, but Claude has started giving vague answers. In Phase 2, the team needs to find the refund tests and trace dependencies in the refund flow. Both investigations need the module map. Any new subagents will start fresh, without a copy of the conversation. Which two steps should the team take now to reuse the map and keep the main session focused?",
       "options": [
         {
           "id": "a",
-          "text": "Delegate each focused Phase 2 question to its own subagent, so the verbose search output stays out of the main session.",
+          "text": "Assign each Phase 2 investigation to a separate subagent. Ask each to return its findings with the relevant file paths.",
           "why": "Each subagent works in its own context window and sends back only a summary, so the main session keeps the overall picture and avoids another flood of raw output."
         },
         {
           "id": "b",
-          "text": "Summarize the key Phase 1 findings first, then include that summary in the prompt of each Phase 2 subagent.",
+          "text": "Extract the relevant modules and entry points from the Phase 1 map and include them in each subagent’s initial prompt.",
           "why": "Subagents do not automatically inherit context, so injecting a short summary of the earlier phase gives each one the conclusions it depends on without passing along Phase 1's raw output."
         },
         {
           "id": "c",
-          "text": "Run /compact in the main session to shrink Phase 1's output, then ask the Phase 2 questions in the main session.",
+          "text": "Run `/compact` to reduce the Phase 1 history, then conduct both Phase 2 investigations in the main session.",
           "why": "Compacting frees space for now, but each Phase 2 question would add fresh search and file-read output to the same session, so it fills and degrades again. Isolating each question in a subagent keeps that output out."
         },
         {
           "id": "d",
-          "text": "Rely on the subagents automatically seeing the main session's conversation, so they already have Phase 1's findings.",
-          "why": "Subagents do not automatically inherit the parent conversation; each one starts fresh with the task message it is given. Phase 1's conclusions never reach a subagent unless they are passed in explicitly."
+          "text": "Give each subagent its question and refer it to the module map earlier in the main conversation.",
+          "why": "A fresh subagent cannot read the earlier conversation just because its prompt refers to it. Include the relevant map entries in the prompt or save them in a scratchpad file and give the subagent its path."
         },
         {
           "id": "e",
@@ -1639,7 +1639,7 @@
         "a",
         "b"
       ],
-      "explanation": "Delegate focused searches to fresh subagents to keep the verbose output in their own contexts. Include the earlier conclusions each one needs in its task prompt. A fork copies the parent transcript and would bring the earlier search output with it.\nExam tip: Pass a targeted phase summary when starting fresh subagents.\nDocs: https://code.claude.com/docs/en/sub-agents#manage-subagent-context\nSource: CCAR-F exam guide v1.1, Task Statement 5.4, p. 22"
+      "explanation": "Phase 1 is complete. Keep the useful result by passing the relevant parts of the module map to each fresh subagent. One can locate refund tests while the other traces dependencies. Ask both to return concise findings with file paths so the main session can combine their answers without collecting another search transcript.\nIf you were starting from scratch, you could delegate Phase 1 as well and ask for a concise module map. At this point, rerunning it would duplicate work. After saving the map, you can also use `/compact` to reduce the history already in the main session.\nExam tip: Delegation keeps new search output separate. A summary carries findings between phases. `/compact` reduces context already accumulated.\nDocs: https://code.claude.com/docs/en/sub-agents#manage-subagent-context\nSource: CCAR-F exam guide v1.1, Task Statement 5.4, p. 22"
     },
     {
       "id": "q39",
@@ -1804,31 +1804,31 @@
       "kind": "skills",
       "difficulty": "tricky",
       "concept": "Require application-verified identity before executing a refund.",
-      "stem": "A support chat can handle two accounts when a verified caregiver contacts support on someone else’s behalf. The agent sometimes calls `refund_order` using details from the other account. The application stores verification results and knows which account owns each order. Policy requires a valid verification for the account being refunded. Which design change enforces that policy even if a model requests the wrong refund?",
+      "stem": "A customer asks about two accounts in the same support chat. The customer completes verification for account A. Later, the agent calls `refund_order` for an order that belongs to account B. Nobody has verified account B in this chat.\n\nThe application records which accounts have passed verification and which account owns each order. Policy allows a refund only if the account that owns the order has a valid verification in the current chat. Which design enforces this policy even when the agent selects the wrong order?",
       "options": [
         {
           "id": "a",
-          "text": "Add a second model pass to review the chat for evidence that identity was verified.",
-          "why": "A second model can catch some errors, but it may rely on the same ambiguous conversation. The refund can still proceed without checking the trusted account record."
+          "text": "Ask a second model to review the chat before each refund. Proceed if it confirms that the customer verified the account for that order.",
+          "why": "A second model can also confuse the two accounts. It might approve the refund after reading that verification succeeded for A. The application needs to check its own records for the account that owns the order."
         },
         {
           "id": "b",
-          "text": "Have the refund handler check that the order’s owner matches a verification record valid for this session.",
-          "why": "The handler can reject calls before moving money by comparing the account that owns the order with trusted verification state. It works even when the model chooses the wrong account."
+          "text": "Have the refund handler look up the account that owns the order. Proceed if that account has a valid verification record for this chat.",
+          "why": "The handler looks up B as the owner and blocks the refund because only A has passed verification."
         },
         {
           "id": "c",
-          "text": "Run the verification tool once at the beginning of each conversation, before providing the refund tool.",
-          "why": "An early check establishes who was verified first. It does not bind the eventual refund to that account when the conversation can cover another person."
+          "text": "Keep `refund_order` unavailable until the verification tool succeeds. Then enable it for the rest of the chat.",
+          "why": "This enforces the order of operations, but the check applies to the whole chat. Verifying A unlocks the tool, so the agent can still refund an order belonging to B."
         },
         {
           "id": "d",
-          "text": "Add a required `is_verified` Boolean to the refund tool and instruct the model to set it only after verification.",
-          "why": "A required Boolean only ensures the tool call contains a value of the right type. The model still supplies the value and can claim verification for the wrong account."
+          "text": "Require the agent to pass `is_verified` with each refund request. Have the handler reject the request unless the value is `true`.",
+          "why": "The handler checks a value supplied by the model. The model can set `is_verified` to `true` based on A even when the order belongs to B. A required field cannot establish which account passed verification."
         }
       ],
       "correct": "b",
-      "explanation": "Enforce prerequisites at the side-effect boundary. Resolve the order’s owner and compare it with trusted verification state for the current session. Let the model gather evidence and explain the result. The application decides whether the refund can execute.\nExam tip: A prior verification only authorizes the account it verified.\nDocs: https://code.claude.com/docs/en/agent-sdk/hooks#add-context-and-block-a-tool\nSource: CCAR-F exam guide v1.1, Task Statement 1.4, p. 7"
+      "explanation": "Task Statement 1.4 calls this a programmatic prerequisite. Before issuing a refund, the application looks up the order owner and checks that account against its verification records for the current chat. Here the order belongs to B, and only A has passed verification. The handler blocks the refund until B passes verification.\nExam tip: Ask what the application checks before the tool acts. In a chat with two accounts, a successful verification matters only if it covers the account affected by the action.\nDocs: https://code.claude.com/docs/en/agent-sdk/hooks#add-context-and-block-a-tool\nSource: CCAR-F exam guide v1.1, Task Statement 1.4, p. 7"
     },
     {
       "id": "q50",
@@ -1837,7 +1837,7 @@
       "kind": "skills",
       "difficulty": "tricky",
       "concept": "Use a predictable review sequence with local checks followed by a cross-file pass.",
-      "stem": "Every billing change goes through two required checks. One looks for incomplete error handling inside each changed module. The other checks whether modules agree on retryable error codes. Recent reviews catch local bugs but miss disagreements between otherwise valid files. The audit trail must identify which check ran and which evidence it used. How should the coordinator structure the workflow?",
+      "stem": "Your team uses an automated code review workflow for its billing service. Every pull request must pass two checks. One looks for incomplete error handling inside each changed module. The other checks whether modules agree on retryable error codes. Recent reviews catch local bugs but miss disagreements between otherwise valid files. The audit trail must identify which check ran and which evidence it used. How should the coordinator structure the workflow?",
       "options": [
         {
           "id": "a",

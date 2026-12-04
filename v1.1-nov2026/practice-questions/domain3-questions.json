@@ -1537,32 +1537,32 @@
       "scenario": "codegen",
       "kind": "skills",
       "difficulty": "tricky",
-      "concept": "Skill allowed-tools pre-approves listed tools for the invocation turn. Permission rules and disallowed-tools govern restrictions.",
-      "stem": "Your project has a `/check-release` skill with `allowed-tools: Read Grep` in its frontmatter. A teammate expects this setting to block Bash, yet Claude still tries to use Bash to inspect the release notes. How should the team interpret the setting?",
+      "concept": "A skill's allowed-tools frontmatter grants scoped Bash permissions while the skill runs, unlike project-wide settings or unrelated frontmatter fields.",
+      "stem": "Your project has a `/commit` skill that stages changes and drafts a commit message. Every run stops for permission prompts on `git add` and `git commit`, although the team has agreed these two commands are safe whenever the skill runs. The team does not want to approve them for every session in the project, only while the skill is running. What should you add to the skill's frontmatter?",
       "options": [
         {
           "id": "a",
-          "text": "Read and Grep are pre-approved for the invocation turn. Use a permission restriction or `disallowed-tools` to block Bash.",
-          "why": "`allowed-tools` grants approval for the tools it lists. Other tools still follow the applicable permission rules unless unavailable or explicitly disallowed."
+          "text": "`allowed-tools: Bash(git add *) Bash(git commit *)`, listing the two git commands the skill needs.",
+          "why": "Tools listed in `allowed-tools` can be used without a permission prompt while the skill is active, so the two git commands stop prompting during the skill's run only."
         },
         {
           "id": "b",
-          "text": "Read and Grep are the only available tools. Claude will block Bash automatically without additional configuration.",
-          "why": "Omitting Bash from `allowed-tools` leaves it under the usual permission rules. The field does not remove tools from the available pool."
+          "text": "`disable-model-invocation: true`, so that only a developer typing `/commit` can start the skill.",
+          "why": "This controls who can start the skill, not which tools need approval. Developers already start it by hand, and the git commands would still prompt."
         },
         {
           "id": "c",
-          "text": "Read and Grep become pre-approved for the rest of the session, including unrelated tasks.",
-          "why": "The grant applies to the turn that invokes the skill and clears when the user sends the next message."
+          "text": "`context: fork`, so that the skill runs in its own subagent with separate permissions.",
+          "why": "`context: fork` isolates the skill's context in a subagent. It does not grant approval for any tool, so the git commands would still prompt."
         },
         {
           "id": "d",
-          "text": "Read and Grep are tool suggestions in the skill prompt. Claude still requests approval for them as before.",
-          "why": "`allowed-tools` grants actual pre-approval for the listed tools during the invocation turn, subject to the applicable managed rules."
+          "text": "Add `Bash(git add *)` and `Bash(git commit *)` to the allow list in the project `.claude/settings.json`.",
+          "why": "This stops the prompts, so it works, but it approves the commands in every session in the project, which the team explicitly does not want. Skill frontmatter scopes the approval to the skill."
         }
       ],
       "correct": "a",
-      "explanation": "In Claude Code, `allowed-tools` pre-approves listed tools for the invocation turn. Use `disallowed-tools` to remove tools during that turn or permission rules for broader enforcement.\nExam tip: A tool omitted from the approval list still follows the normal permission rules.\nSource: CCAR-F v1.1, task 3.2 (p. 13).\nDocs: https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill"
+      "explanation": "Use the skill's `allowed-tools` frontmatter to grant the specific tools a skill needs while it runs, using permission-rule syntax such as `Bash(git commit *)` to scope Bash to particular commands. Project settings allow lists apply to every session, and fields such as `disable-model-invocation` or `context: fork` control invocation and context, not tool approval.\nExam tip: a skill needs specific tools without prompts, only while it runs → list them in its `allowed-tools` frontmatter.\nDocs note: the current docs describe `allowed-tools` as pre-approving the listed tools and say other tools stay governed by normal permission rules (use `disallowed-tools` to remove tools). The exam guide describes the field as restricting a skill's tools. This item's key holds under either reading.\nSource: CCAR-F v1.1, task 3.2 (p. 13).\nDocs: https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill"
     }
   ]
 }

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const dist = new URL("../dist/", import.meta.url);
 const port = process.env.PORT ? Number(process.env.PORT) : 4173;
+const showPracticeReset = process.env.PRACTICE_RESULTS_RESET !== "0";
 const types = {
   ".png": "image/png",
   ".svg": "image/svg+xml",
@@ -24,7 +25,16 @@ createServer(async (request, response) => {
   try {
     const content = await readFile(new URL(file, dist));
     response.writeHead(200, { "Content-Type": types[extension], "Cache-Control": "no-store" });
-    response.end(content);
+    if (file === "index.html" && showPracticeReset) {
+      response.end(content.toString("utf8").replace("</footer>", `
+        <div class="page-width actions">
+          <button class="button secondary" type="button" id="reset-practice-results">Reset saved practice results</button>
+          <span id="practice-reset-status" role="status"></span>
+        </div>
+      </footer>`));
+    } else {
+      response.end(content);
+    }
   } catch (error) {
     const status = error.code === "ENOENT" ? 404 : 500;
     response.writeHead(status).end("Page unavailable");

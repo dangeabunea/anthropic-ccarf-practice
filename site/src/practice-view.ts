@@ -1,6 +1,7 @@
 import type { Bank, Catalog, Question } from "./study.ts";
 import { answerFeedback, correctOptions, isCorrect, practiceScore, recordAnswer } from "./study.ts";
 import { advancePractice, createAttempt } from "./practice.ts";
+import type { PracticeResultsService } from "./practice-results.ts";
 import { escapeHtml, formatted } from "./markup.ts";
 
 let attempt = createAttempt();
@@ -13,7 +14,10 @@ function practiceBank(catalog: Catalog, domain: number) {
   return domain === 3 ? catalog.bank : catalog.practiceBanks[domain];
 }
 
-export function handlePractice(action: string, value: string | string[], catalog: Catalog, domain = 3) {
+export function handlePractice(
+  action: string, value: string | string[], catalog: Catalog, domain = 3,
+  results?: Pick<PracticeResultsService, "saveCompletedAttempt">,
+) {
   const bank = practiceBank(catalog, domain);
   if (!bank?.questions.length) return false;
   const questions = bank.questions;
@@ -23,7 +27,11 @@ export function handlePractice(action: string, value: string | string[], catalog
   }
   if (action === "practice-next" || action === "practice-results") return advancePractice(attempt, questions);
   if (action === "answer" && Array.isArray(value) && !attempt.finished) {
-    return recordAnswer(attempt, questions[attempt.position], value);
+    const confirmed = recordAnswer(attempt, questions[attempt.position], value);
+    if (confirmed && attempt.position === questions.length - 1 && results) {
+      results.saveCompletedAttempt(domain, questions, attempt);
+    }
+    return confirmed;
   }
   return false;
 }
@@ -32,14 +40,35 @@ function verdict(correct: boolean) {
   return correct ? '<span class="result-label success">Correct</span>' : '<span class="result-label failure">Incorrect</span>';
 }
 
+function explanationLine(line: string) {
+  if (line.startsWith("Exam tip:")) {
+    return `<aside class="exam-tip" aria-label="Exam tip">
+      <div class="exam-tip-title">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path fill="#ffda78" d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z"/>
+          <path d="M10 20h4m-3 2h2m-1-5v-6l-2-2m2 2 2-2"/>
+        </svg>
+        <strong>Exam tip</strong>
+      </div>
+      <p>${formatted(line.slice("Exam tip:".length).trim())}</p>
+    </aside>`;
+  }
+  if (!line.startsWith("Docs:")) return `<p>${formatted(line)}</p>`;
+  const links = escapeHtml(line).replace(/https?:\/\/\S+/g,
+    url => `<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
+  return `<p>${links}</p>`;
+}
+
 function feedback(question: Question, docs?: string) {
   const selected = attempt.answers[question.id];
   const detail = answerFeedback(question, selected);
+  const lines = question.explanation.split("\n");
   const explanation = "explanation" in detail
-    ? detail.explanation.split("\n").map(line => `<p>${formatted(line)}</p>`).join("")
+    ? lines.map(explanationLine).join("")
     : `${detail.mistakes.map(option => `<p>${formatted(option.why)}</p>`).join("")}
        <h3>${detail.correctAnswers.length === 1 ? "Correct answer" : "Correct answers"}</h3>
-       ${detail.correctAnswers.map(option => `<p>${formatted(option.text)}</p>`).join("")}`;
+       ${detail.correctAnswers.map(option => `<p>${formatted(option.text)}</p>`).join("")}
+       ${lines.filter(line => line.startsWith("Exam tip:")).map(explanationLine).join("")}`;
   return `<section class="feedback">
     <h2 tabindex="-1">${verdict(isCorrect(question, selected))}</h2>${explanation}
     ${docs ? `<p class="feedback-links"><a href="${escapeHtml(docs)}" target="_blank" rel="noopener">Read the Claude Code documentation</a></p>` : ""}

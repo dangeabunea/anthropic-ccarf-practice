@@ -10,3 +10,7 @@ Publish the supplied sets in the local site as an expansion of the [Domain 3 dem
 - Keep the existing challenge and inbox availability. The expanded sets use fixed runs because some objectives have one supplied question. Randomized runs are tracked in the [pilot practice spec](pilot-practice.md).
 
 See the [implementation plan](../plans/multi-domain-practice.md).
+
+Across all five domains, each URL on a Docs line is a separate underlined link in feedback and answer review. Links wrap on narrow screens and open in a new tab so learners keep their place.
+
+After either answer outcome and in review, show each authored exam tip once in a lightbulb section with a visible Exam tip label. Keep inline code formatting and put sources outside the section. Hide tips until submission.

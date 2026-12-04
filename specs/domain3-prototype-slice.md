@@ -102,7 +102,7 @@ Acceptance criteria:
 - A new sample attempt clears the previous answers and score. It uses the same
   10 questions for this prototype and makes no claim to be a fresh draw.
 - Leaving an unfinished practice activity discards the attempt. Returning
-  starts again. Reloading clears all play state.
+  starts again. Reloading clears active play state. [Completed practice results](practice-results.md) persist separately.
 
 ## Story P4 — Investigate and resolve one incident
 
@@ -169,7 +169,7 @@ Acceptance criteria:
 - A replay remains a separate attempt and does not create another archived
   challenge. Keep the prior completed debrief until the replay is completed.
 - Resolution and read status survive internal navigation for this page visit;
-  reloading resets to the opening Inbox. No localStorage/sessionStorage saves.
+  reloading resets to the opening Inbox. Only [completed practice results](practice-results.md) use local storage.
 
 ## D04 prototype content contract
 

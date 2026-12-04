@@ -93,6 +93,23 @@ code { font: .91em var(--mono); background: var(--purple-weak); padding: .1em .3
 .breakdown { margin: 12px 0 0; padding-left: 0; list-style: none; }
 .feedback h3 { margin: 14px 0 5px; font-size: 1rem; }
 .feedback p + p { margin-top: 6px; }
+.feedback a { overflow-wrap: anywhere; text-decoration: underline; }
+.exam-tip {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid #eedcb4;
+  border-radius: 9px;
+  background: #fff8e8;
+  overflow-wrap: anywhere;
+}
+.exam-tip-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: #684414;
+  line-height: 1.25;
+}
 .feedback-links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
 .result-panel { display: grid; grid-template-columns: minmax(110px, .42fr) minmax(0, 1fr); align-items: center; gap: 24px; max-width: 825px; }
 .score { color: var(--purple-dark); }

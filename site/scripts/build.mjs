@@ -4,6 +4,7 @@ import { validateSceneReferences } from "./scene-catalog.mjs";
 import { publishCatalog } from "./publish.mjs";
 import { validateEndingArtwork } from "./ending-artwork.mjs";
 import { site } from "../src/site.ts";
+import { browserValidator } from "../src/practice-results-validator.ts";
 
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
@@ -43,6 +44,10 @@ const portraits = await Promise.all(catalog.characters.map(async ({ portrait }) 
 await mkdir(dist, { recursive: true });
 const files = (await readdir(new URL("src/", root))).filter(file => file.endsWith(".ts"));
 await Promise.all(files.map(async file => {
+  if (file === "practice-results-validator.ts") {
+    await writeFile(new URL("practice-results-validator.js", dist), browserValidator());
+    return;
+  }
   const source = await readFile(new URL(`src/${file}`, root), "utf8");
   const javascript = stripTypeScriptTypes(source).replace(/(from "\.\/[^"]+)\.ts"/g, '$1.js"');
   await writeFile(new URL(file.replace(/\.ts$/, ".js"), dist), javascript);

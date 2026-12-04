@@ -3,6 +3,8 @@ import type { Catalog } from "./study.ts";
 import { homePage, aboutPage, examPage, domainPage, initialHash } from "./navigation.ts";
 import { challengeHash, readMailboxContext } from "./mailbox-route.ts";
 import { renderPractice, handlePractice, resetPractice } from "./practice-view.ts";
+import { createPracticeResultsService } from "./practice-results.ts";
+import { validate } from "./practice-results-validator.ts";
 import { ChallengeVisit } from "./challenge.ts";
 import { challengeInboxTitle, createChallengeView } from "./challenge-view.ts";
 import { escapeHtml } from "./markup.ts";
@@ -21,6 +23,19 @@ function route() {
 }
 
 function init(catalog: Catalog) {
+  const results = createPracticeResultsService({
+    guideVersion: site.examGuide.version,
+    storage: () => window.localStorage,
+    validate,
+  });
+  const resetStatus = document.querySelector<HTMLElement>("#practice-reset-status");
+  document.querySelector("#reset-practice-results")?.addEventListener("click", () => {
+    if (!window.confirm("Delete saved practice results for every domain and exam guide on this site in this browser? Your current quiz will stay open. This cannot be undone.")) return;
+    const cleared = results.clearAll();
+    if (resetStatus) resetStatus.textContent = cleared.success
+      ? "Saved practice results cleared."
+      : "Could not clear saved results. Check your browser’s storage settings.";
+  });
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   const hash = initialHash(location.hash, navigation?.type);
   if (hash !== location.hash) history.replaceState(null, "", hash);
@@ -68,7 +83,8 @@ function init(catalog: Catalog) {
     }
     if (page !== "practice" || !(input instanceof HTMLInputElement) || input.name !== "answer" || !input.form) return;
     const answers = new FormData(input.form).getAll("answer").map(String);
-    if (handlePractice("answer", answers, catalog, domain)) {
+    if (handlePractice("answer", answers, catalog, domain, results)) {
+      if (resetStatus) resetStatus.textContent = "";
       render();
       const feedback = main.querySelector<HTMLElement>(".feedback h2");
       feedback?.setAttribute("tabindex", "-1");

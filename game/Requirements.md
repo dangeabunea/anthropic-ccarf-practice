@@ -21,6 +21,8 @@ CCAR-F is the only exam offered at launch. Other exams may be added later. All f
 
 ## Study materials and access
 
+Save the latest completed [practice results](../specs/practice-results.md) for each guide and domain in browser local storage. An interrupted retake leaves the saved result intact.
+
 - **Free practice questions.** Host practice questions for all five CCAR-F domains. Start with Domain 3 and expand coverage as the other banks are published.
 - **Challenges.** Manually author three free challenges across the entire site. Associate each with its relevant domain. Some domains will offer questions only. Learners can use the free questions and scenarios without an email address or account.
 - **Paid study tools.** Defer the Hero’s Expansion Pack to a later release. The planned one-time purchase of €14.99 will unlock the full timed Exam Simulator, User Prep Report, and Additional Challenges. Individual practice runs still include their results and explanations.

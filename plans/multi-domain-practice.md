@@ -7,3 +7,7 @@ Import the 60-question revision into the same publication inputs. Match existing
 Connect practice launch links, rendering, and answer handling to the selected domain. Verify links in navigation tests and exercise domain switching, feedback, results, and the Domain 3 inbox in the desktop browser. Run the site tests and static build.
 
 Let the active question panel use the shared page width. Check the long Domain 5 question on desktop and at a narrow viewport, including answer feedback and the next question.
+
+Render documentation links in the shared feedback renderer using the existing Docs lines. Test multiple URLs in feedback and review, then verify that opening a link preserves the quiz and long links wrap on mobile.
+
+Keep each Exam tip on its own explanation line. Render it in shared feedback for both outcomes and review. Check all published questions for one tip each and verify wrapping on a narrow screen.
